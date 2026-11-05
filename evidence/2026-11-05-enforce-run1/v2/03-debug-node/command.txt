@@ -1,0 +1,1 @@
+on -T vsig_dash_t -u 121:121 /system/bin/vsig-dash 1 /dev/vsig-debug

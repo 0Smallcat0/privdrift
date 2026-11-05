@@ -1,0 +1,11 @@
+# This file represents errors that have been encountered.  These errors might be
+# expected.  Alternatively, some of these rules might need to be added to the
+# security policy.
+
+2026-11-05 06:26:50 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:26:50 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:26:53 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:26:53 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:26:53 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:26:53 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+

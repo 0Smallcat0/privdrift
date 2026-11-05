@@ -1,0 +1,2 @@
+    # sshd looks for its auth helper at the compiled-in default path
+    procmgr_symlink /system/bin/sshd-auth /usr/libexec/sshd-auth

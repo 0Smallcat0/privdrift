@@ -1,0 +1,10 @@
+# This represents policy updates for policy id b0078b5d.  It contains the rules
+# representing the result of actions that would have failed with the existing
+# policy.
+
+# === Rules for type user_root_t ============
+allow user_root_t self:ability {
+    setgid:0
+    channel_connect:devb_t
+};
+

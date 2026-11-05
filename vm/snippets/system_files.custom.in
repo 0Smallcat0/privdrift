@@ -1,0 +1,7 @@
+# The SDP's OpenSSH (10.x) needs sshd-auth next to sshd-session; mkqnximage omits it.
+bin/sshd-auth=usr/libexec/sshd-auth
+# privdrift demo: vehicle-signal resource manager (two versions), client, helper
+[perms=0755] bin/vsigd-v1=@DEMO@/vsigd-v1
+[perms=0755] bin/vsigd-v2=@DEMO@/vsigd-v2
+[perms=0755] bin/vsig-dash=@DEMO@/vsig-dash
+[perms=0755] bin/vsig-upload=@DEMO@/vsig-upload

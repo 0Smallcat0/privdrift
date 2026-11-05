@@ -1,0 +1,5 @@
+# Release 1.0 test plan for the vsig service, run under secpolgenerate.
+# Each phase: "name: shell command run on the QNX target as root".
+01-start: on -T vsigd_t -u 120:120 /system/bin/vsigd-v1 </dev/null >/dev/null 2>&1 & waitfor /dev/vsig 5 && echo started
+02-dashboard: on -T vsig_dash_t -u 121:121 /system/bin/vsig-dash 3
+03-stop: slay -f vsigd-v1; sleep 1; echo stopped

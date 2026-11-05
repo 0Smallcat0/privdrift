@@ -1,9 +1,13 @@
-﻿# Policy comparison: feasibility notes (2026-11-04)
+# Policy comparison: feasibility notes (2026-11-05)
 
-QNX OS 8.0 documents `type`, `allow`, `allow_attach` and `allow_link` rules. Policies can also contain sets, attributes, wildcards, defaults and other constructs, so comparing text lines is not a sound way to claim an effective-permission change. A useful tool must either expand those semantics correctly or explicitly mark unsupported constructs as unknown. A textual diff can be offered as an aid, but cannot prove that privileges are unchanged.
+A sound comparison has to expand the policy language, not compare lines. QNX OS 8.0 policies use `type`, `allow`, `allow_attach`, `allow_link`, attributes, ranges, `nonroot` blocks, `derive_type`, `gain_priv`, defaults and `mount_point` (https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html). privdrift's parser handles every statement in the boot policy of a QNX 8.0 open image. Statements it does not model are compared as text and reported as UNANALYZED, which always blocks.
 
-- Official language and examples: https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html
-- Official policy guidance: https://qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/using_security_policies.html
-- Official `secpol` utility: https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/secpol.html
+Verified on QNX 8.0 in QEMU (2026-11-05, evidence in `evidence/`):
 
-`secpolgenerate` already derives policy from observed system behavior and `secpol` can filter policies. Before proposing a distinct tool, test what their actual output and comparison capabilities cover in a real SDP installation. A candidate differentiator is a review workflow for two versions with source locations and a reproducible, compiler-checked test fixture; its value remains unproven. Do not represent static comparisons as security certification. Real QNX execution, examples from generated policies, and a decision on feasibility are blocked until the free SDP can be obtained.
+- `secpolgenerate -C clear used` between phases gives a separate snapshot per phase, so each change can be tied to the test that needed it.
+- On an enforcing image (`mkqnximage --secpol=develop`), `/dev/secpolgenerate/policy` holds only the rules the loaded policy lacks, and `/dev/secpolgenerate/errors` logs each refusal by process, type and ability.
+- A `nonroot` block also grants root (procnto allowed it), but secpolgenerate on top of such a policy still lists those root uses as missing rules. Generated baselines repeat them in the root block.
+- `secpolcompile` requires a type that may `settypeid` into a more privileged type to declare the difference in `gain_priv`. A per-application subset of a policy can therefore fail to compile. Diffs run on the whole policy, and accepted baselines are compiled before they are written.
+- `secpol` (https://qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/secpol.html) dumps, filters and validates a single compiled policy. It has no compare option.
+
+Not claimed: that unexercised privileges are unnecessary, or that a static comparison certifies security.

@@ -1,0 +1,3 @@
+--- vsigd-v2 stderr under the v1 baseline:
+vsigd: resmgr_attach /dev/vsig-debug: Permission denied
+vsigd: mmap_device_memory HPET: Operation not permitted

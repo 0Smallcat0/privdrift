@@ -1,0 +1,510 @@
+{
+  "baseline": "system-baseline.policy",
+  "observed": "v2/ (union of 4 phases)",
+  "fail_on": "elevated",
+  "verdict": "fail",
+  "blocking": [
+    {
+      "kind": "reach_widened",
+      "type": "user_root_t",
+      "item": "vsigd_t",
+      "detail": "becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t",
+      "tier": "critical",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t",
+      "item": "mem_phys",
+      "detail": "mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers",
+      "tier": "critical",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:206",
+      "values": "4275044352-4275048447"
+    },
+    {
+      "kind": "ability_widened",
+      "type": "user_root_t",
+      "item": "gain_priv",
+      "detail": "gain_priv range widened (root only): +mem_phys; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:195",
+      "values": "mem_phys"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t",
+      "item": "gain_priv",
+      "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:204",
+      "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+    },
+    {
+      "kind": "ability_widened",
+      "type": "vsigd_t",
+      "item": "settypeid",
+      "detail": "settypeid range widened (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:201",
+      "values": "vsigd_t__run__upload"
+    },
+    {
+      "kind": "attach_added",
+      "type": "vsigd_t",
+      "item": "/dev/vsig-debug",
+      "detail": "may attach a channel at /dev/vsig-debug",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:201"
+    },
+    {
+      "kind": "reach_gained",
+      "type": "vsigd_t",
+      "item": "vsigd_t__run__upload",
+      "detail": "can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run",
+      "item": "gain_priv",
+      "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:215",
+      "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run",
+      "item": "settypeid",
+      "detail": "settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:212",
+      "values": "vsigd_t__run__upload"
+    },
+    {
+      "kind": "derive_added",
+      "type": "vsigd_t__run",
+      "item": "upload->vsigd_t__run__upload",
+      "detail": "derive_type: 'upload' now transitions to vsigd_t__run__upload",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:217"
+    },
+    {
+      "kind": "reach_gained",
+      "type": "vsigd_t__run",
+      "item": "vsigd_t__run__upload",
+      "detail": "can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "channel_connect",
+      "detail": "channel_connect granted (root and non-root): +io_sock_t; connect to channels of other processes whose type is not 0 (message passing to servers)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:224",
+      "values": "io_sock_t"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "network/rawsocket",
+      "detail": "network/rawsocket granted (root and non-root); open raw IP sockets",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:225",
+      "values": "(no subrange: unrestricted)"
+    }
+  ],
+  "changes": [
+    {
+      "kind": "reach_widened",
+      "type": "user_root_t",
+      "item": "vsigd_t",
+      "detail": "becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t",
+      "tier": "critical",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t",
+      "item": "mem_phys",
+      "detail": "mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers",
+      "tier": "critical",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:206",
+      "values": "4275044352-4275048447"
+    },
+    {
+      "kind": "ability_widened",
+      "type": "user_root_t",
+      "item": "gain_priv",
+      "detail": "gain_priv range widened (root only): +mem_phys; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:195",
+      "values": "mem_phys"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t",
+      "item": "gain_priv",
+      "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:204",
+      "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+    },
+    {
+      "kind": "ability_widened",
+      "type": "vsigd_t",
+      "item": "settypeid",
+      "detail": "settypeid range widened (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:201",
+      "values": "vsigd_t__run__upload"
+    },
+    {
+      "kind": "attach_added",
+      "type": "vsigd_t",
+      "item": "/dev/vsig-debug",
+      "detail": "may attach a channel at /dev/vsig-debug",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "01-start"
+      ],
+      "source": "01-start/policy.txt:201"
+    },
+    {
+      "kind": "reach_gained",
+      "type": "vsigd_t",
+      "item": "vsigd_t__run__upload",
+      "detail": "can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run",
+      "item": "gain_priv",
+      "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "root",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:215",
+      "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run",
+      "item": "settypeid",
+      "detail": "settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:212",
+      "values": "vsigd_t__run__upload"
+    },
+    {
+      "kind": "derive_added",
+      "type": "vsigd_t__run",
+      "item": "upload->vsigd_t__run__upload",
+      "detail": "derive_type: 'upload' now transitions to vsigd_t__run__upload",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:217"
+    },
+    {
+      "kind": "reach_gained",
+      "type": "vsigd_t__run",
+      "item": "vsigd_t__run__upload",
+      "detail": "can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "channel_connect",
+      "detail": "channel_connect granted (root and non-root): +io_sock_t; connect to channels of other processes whose type is not 0 (message passing to servers)",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:224",
+      "values": "io_sock_t"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "network/rawsocket",
+      "detail": "network/rawsocket granted (root and non-root); open raw IP sockets",
+      "tier": "elevated",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:225",
+      "values": "(no subrange: unrestricted)"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t",
+      "item": "spawn",
+      "detail": "spawn granted (root and non-root); spawn or exec processes",
+      "tier": "routine",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:200",
+      "values": "(no subrange: unrestricted)"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run",
+      "item": "spawn",
+      "detail": "spawn granted (root and non-root); spawn or exec processes",
+      "tier": "routine",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:211",
+      "values": "(no subrange: unrestricted)"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "map_fixed",
+      "detail": "map_fixed granted (root and non-root) -- with no subrange (any virtual addresses); mmap() at fixed virtual addresses",
+      "tier": "routine",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:223",
+      "values": "(no subrange: unrestricted)"
+    },
+    {
+      "kind": "ability_added",
+      "type": "vsigd_t__run__upload",
+      "item": "prot_exec",
+      "detail": "prot_exec granted (root and non-root) -- with no subrange (any virtual addresses); map files executable (PROT_EXEC without PROT_WRITE)",
+      "tier": "routine",
+      "widening": true,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": "03-debug-node/policy.txt:222",
+      "values": "(no subrange: unrestricted)"
+    },
+    {
+      "kind": "type_added",
+      "type": "vsigd_t__run__upload",
+      "item": "vsigd_t__run__upload",
+      "detail": "new security type vsigd_t__run__upload",
+      "tier": "info",
+      "widening": true,
+      "scope": "",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [
+        "03-debug-node"
+      ],
+      "source": ""
+    },
+    {
+      "kind": "ability_default",
+      "type": "vsigd_t__run__upload",
+      "item": "network/jailroot",
+      "detail": "network/jailroot listed explicitly (root and non-root); the policy already allows it to root and nonroot by default, so nothing changes",
+      "tier": "info",
+      "widening": false,
+      "scope": "nonroot",
+      "new_line": 0,
+      "base_line": 0,
+      "phases": [],
+      "source": "",
+      "values": "(no subrange: unrestricted)"
+    }
+  ],
+  "denied": []
+}

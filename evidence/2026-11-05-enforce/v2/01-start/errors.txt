@@ -1,0 +1,22 @@
+# This file represents errors that have been encountered.  These errors might be
+# expected.  Alternatively, some of these rules might need to be added to the
+# security policy.
+
+2026-11-05 06:45:23 vsigd-v2 (pid:1413142 type:vsigd_t) failed to attach to path /dev/vsig-debug: no rule
+2026-11-05 06:45:23 vsigd-v2 (pid:1413142 type:vsigd_t) failed to use ability mem_phys:4275044352-4275048447 as non-root
+2026-11-05 06:45:24 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:45:24 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:45:25 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:45:25 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:45:25 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 06:45:25 io-sock (pid:331790 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+
+# === Rules for type vsigd_t ============
+allow_attach vsigd_t {
+    /dev/vsig-debug
+};
+allow vsigd_t self:ability {
+    nonroot
+    mem_phys:4275044352-4275048447
+};
+

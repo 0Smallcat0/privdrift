@@ -1,0 +1,18 @@
+$ ssh -p 2223 root@127.0.0.1 'secpolgenerate -C clear errors; secpolgenerate -C clear used; id; ls /proc/self/ >/dev/null; head -c 60 /system/etc/profile; echo; echo cat_rc=$?; ls -l /system/bin/vsigd-v1; sleep 2; echo ---errors; grep -v io-usb-otg /dev/secpolgenerate/errors | grep -v "^#"; echo ---policy; cat /dev/secpolgenerate/policy'
+uid=0(root) gid=0(root) groups=0(root)
+export TERM=qansi
+export PATH=/proc/boot:/system/bin
+export
+cat_rc=0
+-rwxr-xr-x  1 root root 13992 2026-11-05 06:25 /system/bin/vsigd-v1
+---errors
+
+---policy
+# This represents policy updates for policy id b0078b5d.  It contains the rules
+# representing the result of actions that would have failed with the existing
+# policy.
+
+# === Rules for type user_root_t ============
+allow user_root_t self:ability {
+    channel_connect:devb_t
+};

@@ -1,0 +1,4 @@
+$ ssh -p 2223 root@127.0.0.1 'on -T vsigd_t -u 120:120 /system/bin/vsigd-v2 >/tmp/v2.out 2>/tmp/v2.err & sleep 2; slay -f vsigd-v2; sleep 1; echo "--- vsigd-v2 stderr under the v1 baseline:"; cat /tmp/v2.err'
+--- vsigd-v2 stderr under the v1 baseline:
+vsigd: resmgr_attach /dev/vsig-debug: Permission denied
+vsigd: mmap_device_memory HPET: Operation not permitted

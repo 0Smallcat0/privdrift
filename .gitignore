@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# mkqnximage image directories: disk images and per-image generated keys
+# (SSH host keys, QTD key) stay local; rebuild with vm/build_image.py
+vm/images/
+# demo build output
+demo/*/build/

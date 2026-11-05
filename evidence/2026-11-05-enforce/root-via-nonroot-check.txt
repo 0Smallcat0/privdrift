@@ -1,0 +1,13 @@
+$ ssh -p 2223 root@127.0.0.1 'secpolgenerate -C clear errors; secpolgenerate -C clear used; id; head -c 60 /system/etc/profile; echo; echo cat_rc=$?; sleep 2; echo ---errors; grep -v io-usb-otg /dev/secpolgenerate/errors | grep -v "^#"; echo ---policy; cat /dev/secpolgenerate/policy'
+uid=0(root) gid=0(root) groups=0(root)
+export TERM=qansi
+export PATH=/proc/boot:/system/bin
+export 
+cat_rc=0
+---errors
+
+---policy
+# This represents policy updates for policy id ef2dacb0.  It contains the rules
+# representing the result of actions that would have failed with the existing
+# policy.
+

@@ -1,0 +1,49 @@
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+overriding mask for controller 2, vector_base 0
+---> Starting policy generator
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Loading security policy
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+---> Mounting file systems
+Path=---> Mounting file systems
+0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Starting Networking
+secpolgenerate: dumper (pid:323597 uid:30 type:dumper_t) failed to access /dev/slog2/stderr
+secpolgenerate: dumper (pid:323597 uid:30 type:dumper_t) failed to access /dev/slog2/stdout
+---> Starting sshd
+---> Starting misc
+
+To exit QEMU, type <ctrl>a x
+
+[?7hProcess count:24
+Startup complete
+QNX qnxenf 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: vsigd-v2 (pid:1490966 type:vsigd_t) failed to attach to path /dev/vsig-debug: no rule
+secpolgenerate: vsigd-v2 (pid:1490966 type:vsigd_t) failed to use ability mem_phys:4275044352-4275048447 as non-root
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: cleared usage
+secpolgenerate: cleared errors
+secpolgenerate: vsigd-v2 (pid:2097174 type:vsigd_t) failed to attach to path /dev/vsig-debug: no rule
+secpolgenerate: vsigd-v2 (pid:2097174 type:vsigd_t) failed to use ability mem_phys:4275044352-4275048447 as non-root

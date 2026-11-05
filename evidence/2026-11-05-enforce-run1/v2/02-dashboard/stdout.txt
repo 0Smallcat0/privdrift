@@ -1,0 +1,3 @@
+speed_kph=47 batt_temp_c=22 hpet_period_fs=0
+speed_kph=54 batt_temp_c=23 hpet_period_fs=0
+speed_kph=61 batt_temp_c=24 hpet_period_fs=0

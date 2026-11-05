@@ -1,0 +1,5 @@
+# Feature branch test plan: same phases plus the new debug node.
+01-start: on -T vsigd_t -u 120:120 /system/bin/vsigd-v2 </dev/null >/dev/null 2>&1 & waitfor /dev/vsig 5 && echo started
+02-dashboard: on -T vsig_dash_t -u 121:121 /system/bin/vsig-dash 3
+03-debug-node: on -T vsig_dash_t -u 121:121 /system/bin/vsig-dash 1 /dev/vsig-debug
+04-stop: slay -f vsigd-v2; sleep 1; echo stopped
