@@ -1,15 +1,15 @@
 """Command-line entry point.
 
-    privdrift capture --target "ssh -p 2222 root@127.0.0.1" --phases tests.phases --out run/
+    privdrift capture --target "ssh -p 2222 root@127.0.0.1" [--boot] [--phases tests.phases] --out run/
     privdrift diff BASELINE [OBSERVED] [--phases run/] [--types 'vsig*'] [--fail-on LEVEL]
-                   [--denials report|fail] [--format md|json] [--out FILE]
+                   [--denials report|fail] [--format md|json] [--out FILE] [--github]
     privdrift accept BASELINE --phases run/ [--types ...] --out NEW_BASELINE
 
 ``diff`` takes the observed policy either as a file or as the union of the
 per-phase snapshots in ``--phases``.
 
 Exit status: 0 = no blocking change, 1 = blocking privilege widening (or,
-with ``--denials fail``, a privilege refused by the kernel during a phase),
+with ``--denials fail``, a call the policy refused during a phase),
 2 = usage, parse or target error.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -25,12 +26,12 @@ from pathlib import Path
 
 from .attribute import attribute, load_phases
 from .capture import Target, capture, read_phase_file
-from .denials import filter_denials, parse_denials
+from .denials import classify
 from .diff import diff_models, gate, scope_changes
 from .emit import emit_policy
 from .model import TypeGrants, build_model, filter_model, reachable_types, union_models
 from .policy import PolicyError, parse_policy
-from .report import to_json, to_markdown
+from .report import to_annotations, to_json, to_markdown
 
 
 def _load(path: str):
@@ -65,25 +66,50 @@ def cmd_diff(a: argparse.Namespace) -> int:
     if phases:
         attribute(changes, phases)
     blocking = gate(changes, a.fail_on)
-    # kernel refusals logged during the phases (an enforcing target shows here
-    # exactly what the baseline is missing)
-    denied = [(p.name, d) for p in phases for d in filter_denials(parse_denials(p.errors), a.types)]
+    # unsuccessful calls logged during the phases: those secpolgenerate
+    # suggests a rule for were refused by the policy (on an enforcing target,
+    # exactly what the baseline is missing); the rest are listed for information
+    denied, other = classify([(p.name, p.errors) for p in phases], a.types)
+    block_denied = a.denials == "fail"
     bn = Path(a.base).name
-    text = (to_json(changes, blocking, bn, obs_name, a.fail_on, denied, a.denials == "fail") if a.format == "json"
-            else to_markdown(changes, blocking, bn, obs_name, a.fail_on, [p.name for p in phases] or None,
-                             denied, a.denials == "fail"))
+    md = to_markdown(changes, blocking, bn, obs_name, a.fail_on, [p.name for p in phases] or None,
+                     denied, block_denied, other, _accept_cmd(a))
+    text = (to_json(changes, blocking, bn, obs_name, a.fail_on, denied, block_denied, other)
+            if a.format == "json" else md)
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")
-    else:
+    elif not a.github:
         sys.stdout.write(text)
-    return 1 if blocking or (denied and a.denials == "fail") else 0
+    if a.github:
+        # GitHub Actions: annotations on stdout, the Markdown report in the job summary
+        sys.stdout.write(to_annotations(changes, blocking, a.phases, denied, block_denied))
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write(md)
+    return 1 if blocking or (denied and block_denied) else 0
+
+
+def _accept_cmd(a: argparse.Namespace) -> str:
+    """The command that would accept what this diff found into the baseline."""
+    args = ["python", "-m", "privdrift", "accept", a.base]
+    if getattr(a, "observed", None):
+        args.append(a.observed)
+    if a.phases:
+        args += ["--phases", a.phases]
+    if a.types:
+        args += ["--types", *a.types]
+    args += ["--out", a.base]
+    return " ".join(shlex.quote(x.replace("\\", "/")) for x in args)
 
 
 def cmd_capture(a: argparse.Namespace) -> int:
     try:
-        specs = read_phase_file(Path(a.phases))
+        if not a.phases and not a.boot:
+            raise ValueError("give --phases, --boot, or both")
+        specs = read_phase_file(Path(a.phases)) if a.phases else []
         capture(Target(a.target, a.timeout), specs, Path(a.out), settle=a.settle,
-                log=lambda s: print(s, file=sys.stderr))
+                log=lambda s: print(s, file=sys.stderr), boot=a.boot, wait=a.wait)
     except (OSError, ValueError, RuntimeError) as e:
         print(f"privdrift: {e}", file=sys.stderr)
         return 2
@@ -156,10 +182,14 @@ def main(argv: list[str] | None = None) -> int:
 
     c = sub.add_parser("capture", help="run test phases on a target running secpolgenerate")
     c.add_argument("--target", required=True, help='command prefix that runs a command on the target, e.g. "ssh -p 2222 root@127.0.0.1"')
-    c.add_argument("--phases", required=True, help="phase file: one 'name: command' per line")
+    c.add_argument("--phases", help="phase file: one 'name: command' per line")
+    c.add_argument("--boot", action="store_true",
+                   help="first save what the system needed from boot until now, as phase 00-boot")
     c.add_argument("--out", required=True)
     c.add_argument("--settle", type=float, default=2.0, help="seconds to wait after each phase (default 2)")
     c.add_argument("--timeout", type=float, default=120.0)
+    c.add_argument("--wait", type=float, default=0.0,
+                   help="keep retrying the first connection for this many seconds (target still booting)")
     c.set_defaults(func=cmd_capture)
 
     d = sub.add_parser("diff", help="compare a baseline policy with what was observed")
@@ -169,9 +199,11 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--types", nargs="+", help="only compare types matching these glob patterns")
     d.add_argument("--fail-on", choices=["critical", "elevated", "any"], default="elevated")
     d.add_argument("--denials", choices=["report", "fail"], default="report",
-                   help="what to do with kernel refusals logged in the phases' errors.txt (default: report)")
+                   help="what to do with calls the policy refused during the phases (default: report)")
     d.add_argument("--format", choices=["md", "json"], default="md")
     d.add_argument("--out")
+    d.add_argument("--github", action="store_true",
+                   help="GitHub Actions: print annotations and append the report to $GITHUB_STEP_SUMMARY")
     d.set_defaults(func=cmd_diff)
 
     ac = sub.add_parser("accept", help="write baseline + observed privileges as a new baseline policy")

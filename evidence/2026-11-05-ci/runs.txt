@@ -1,0 +1,43 @@
+.github/workflows/privdrift.yml run on a workstation with ci/run_local.py,
+2026-11-05 (UTC+8): both jobs, capture then gate, as on a pull request.
+
+Host: Windows 11 with the QNX SDP 8.0 (Git Bash runs the steps), QEMU 8.2.2 +
+KVM in WSL Ubuntu.  The runner settings were given as environment variables,
+the way a self-hosted runner's .env file would set them:
+
+    python ci/run_local.py .github/workflows/privdrift.yml capture gate \
+        --out <run> --env PHASES=<phase file> \
+        --env QNX_SDP=D:/qnx/qnx800 --env SSH_KEY=<key> --env PORT=2250 \
+        --env "QEMU=wsl.exe -d Ubuntu -u root -- bash vm/run-qemu.sh" \
+        --env "TARGET=wsl.exe -d Ubuntu -u root -- bash <ssh wrapper> 2250"
+
+The ssh wrapper is `ssh -i <key> -o StrictHostKeyChecking=no
+-o UserKnownHostsFile=/dev/null -o BatchMode=yes -p 2250 root@127.0.0.1` run
+inside WSL.  Each run built the demo and a new open image, booted it, and
+captured --boot plus the phases.
+
+run               PHASES                    gate         result
+v1                demo/vsig/phases-v1.txt   exit 0       PASS: the release passes
+v2                demo/vsig/phases-v2.txt   exit 1       FAIL: 13 blocking changes, the same 17
+                                                         gained privileges as evidence/2026-11-05-vsig
+v1-no-host-keys   demo/vsig/phases-v1.txt   exit 1       FAIL: the first attempt; see below
+
+v1-no-host-keys: started from Git Bash, mkqnximage ran Git's ssh-keygen,
+which lost the empty passphrase argument and asked for a file name
+(capture/log.txt lines 14-16), so the image had no pre-generated SSH host
+keys and generated them at first boot.  That boot declared iofunc/chown
+allowed for root (00-boot/policy.txt:43), which the reviewed boot never
+needed; privdrift blocked it as critical.  vm/build_image.py now makes the
+host keys itself; v1 and v2 were run after that change.
+
+v1 and v2 ran with the workflow and code as committed.  For v1-no-host-keys
+only the gate job was rerun, on its original captures, with the committed
+code (which gives default-ability changes a phase and source line).  The
+pull request comment step is skipped: there is no pull request locally
+(event workflow_dispatch); gate/summary.md is the comment body.
+
+Per run: capture/log.txt and gate/log.txt (every step; the workspace is shown
+as $GITHUB_WORKSPACE and the home directory as ~), gate/summary.md (job
+summary = PR comment), gate/annotations.txt (what GitHub would show on the
+lines), artifacts/privdrift-captures/ (the snapshots the capture job
+uploaded, with boot-console.txt).

@@ -54,6 +54,9 @@ def _tier_for_ability(name: str, widened: ValueSet) -> tuple[str, str]:
         tier, note = "critical", " -- includes ID 0 (root)"
     if name == "chroot" and widened.contains_value(1):
         tier, note = "critical", " -- subrange 1 allows escaping the current root"
+    if name == "gain_priv" and widened.names and all(catalog.info(n).tier == "routine" for n in widened.names):
+        # declaring that a switch may gain only non-privileged abilities
+        tier, note = "routine", " -- non-privileged abilities only"
     if widened.unbounded and inf.subrange and tier != "critical":
         note = f" -- with no subrange (any {inf.subrange})"
     return tier, note
@@ -200,7 +203,7 @@ def _diff_dynamic_defaults(base: Model, new: Model) -> list[Change]:
         for who in sorted(nd - bd):
             out.append(Change("dynamic_default", "(all types)", name,
                               f"custom ability {name} now allowed by default for {who}",
-                              "critical" if who == "nonroot" else catalog.info(name).tier, True,
+                              "critical" if who == "nonroot" else catalog.info(name).tier, True, who,
                               new_line=new.policy.ability_decls[name].line))
         for who in sorted(bd - nd):
             out.append(Change("dynamic_default", "(all types)", name,

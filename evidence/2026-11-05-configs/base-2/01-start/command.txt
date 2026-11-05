@@ -1,0 +1,1 @@
+on -T vsigd_t -u 120:120 /system/bin/vsigd-v1 </dev/null >/dev/null 2>&1 & waitfor /dev/vsig 5 && echo started

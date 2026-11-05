@@ -85,7 +85,10 @@ _T = [
     ("swap", True, "critical", "configure the memory swapper", ""),
     ("trace", True, "critical", "control the kernel tracing subsystem", ""),
     ("umask", True, "elevated", "change umask of processes with another user ID", ""),
-    ("untrusted_exec", False, "elevated", "execute files from untrusted filesystems (bypasses pathtrust)", ""),
+    # Non-privileged, and on QNX 8.0 a type with no rule for it still ran
+    # binaries from an untrusted /system with pathtrust on
+    # (evidence/2026-11-05-configs/enforce-pathtrust), so a new grant changes nothing.
+    ("untrusted_exec", False, "routine", "execute files from untrusted filesystems when pathtrust is on (non-privileged)", ""),
     ("wait", True, "elevated", "wait on children with a different user ID", "child process IDs"),
     ("xprocess_able", True, "critical", "change the abilities of another process", ""),
     ("xprocess_debug", True, "critical", "debug other processes (write /proc/pid/as, ctl)", "user IDs"),

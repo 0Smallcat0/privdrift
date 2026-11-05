@@ -53,6 +53,8 @@ def _present(ch: Change, m: Model) -> bool:
     g = m.types.get(ch.type)
     if ch.kind in ("reach_gained", "reach_widened"):
         return False
+    if ch.kind == "dynamic_default":        # an ability declaration, not a type's rule
+        return ch.scope in (m.dynamic_defaults.get(ch.item) or ())
     if g is None:
         return False
     if ch.kind in ("ability_added", "ability_widened", "ability_to_nonroot"):
@@ -73,6 +75,9 @@ def _present(ch: Change, m: Model) -> bool:
 
 
 def _source(ch: Change, p: Phase) -> str:
+    if ch.kind == "dynamic_default":
+        decl = p.model.policy.ability_decls.get(ch.item)
+        return f"{p.name}/policy.txt:{decl.line}" if decl and decl.line else ""
     g = p.model.types.get(ch.type)
     if g is None:
         return ""
@@ -103,4 +108,20 @@ def attribute(changes: list[Change], phases: list[Phase]) -> list[Change]:
                 g = p.model.types.get(ch.type)
                 if g and ch.item in g.settype_targets():
                     ch.phases.append(p.name)
+            ch.source = ch.source or _reach_source(ch, phases)
     return changes
+
+
+def _reach_source(ch: Change, phases: list[Phase]) -> str:
+    """Point an escalation path at the line granting the first privilege it
+    yields in the target type, e.g. ``vsigd_t``'s ``mem_phys`` rule for
+    "becoming vsigd_t now also yields mem_phys:..."."""
+    _, sep, items = ch.detail.partition(" yields " if ch.kind == "reach_widened" else ", gaining ")
+    names = [i.split(":", 1)[0].strip() for i in items.split(", ")] if sep else []
+    for p in phases:
+        g = p.model.types.get(ch.item)
+        for name in names if g else ():
+            line = g.src.get(("ability", name, "nonroot")) or g.src.get(("ability", name, "root"))
+            if line:
+                return f"{p.name}/policy.txt:{line}"
+    return ""

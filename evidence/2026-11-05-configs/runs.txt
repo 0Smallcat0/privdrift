@@ -1,0 +1,23 @@
+QNX OS 8.0 x86_64 images built with vm/build_image.py (mkqnximage --type=qemu),
+booted in QEMU 8.2.2 + KVM under WSL, captured on 2026-11-05 (UTC+8) with
+
+    privdrift capture --target <ssh> --boot --phases demo/vsig/phases-v1.txt --out <run>
+
+00-boot holds everything secpolgenerate observed from boot until the capture
+started (the only earlier command was one ssh login running `true` to check
+the target was up, the same for every run); 01..03 are the demo phases.
+
+run                 mkqnximage options (besides --ssh-ident, --hostname)
+base-1              --secpol=open
+base-2              --secpol=open                    same image as base-1, rebooted
+cryptodev           --secpol=open --cryptodev=yes
+pathtrust           --secpol=open --pathtrust=yes
+pathtrust-qtd       --secpol=open --pathtrust=yes --qtd=yes
+enforce-cryptodev   --secpol=develop --policy=base-config.policy --cryptodev=yes
+enforce-pathtrust   --secpol=develop --policy=base-config.policy --pathtrust=yes
+
+base-config.policy: privdrift accept base-1/00-boot/policy.txt --phases base-1
+(the reviewed policy of the default configuration; secpolcompile accepted it).
+
+report-<run>.md: privdrift diff base-config.policy --phases <run>
+(enforce-* runs with --denials fail). boot-console.txt: QEMU serial console.

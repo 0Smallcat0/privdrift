@@ -1,0 +1,29 @@
+# This file represents errors that have been encountered.  These errors might be
+# expected.  Alternatively, some of these rules might need to be added to the
+# security policy.
+
+2026-11-05 07:27:57 dumper (pid:352269 uid:30 type:dumper_t) failed to access /dev/slog2/stderr
+2026-11-05 07:27:58 dumper (pid:352269 uid:30 type:dumper_t) failed to access /dev/slog2/stdout
+2026-11-05 07:28:01 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:01 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:02 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:02 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:05 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:05 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:05 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:05 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:07 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:09 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:09 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:09 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:09 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:10 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:10 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:11 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+2026-11-05 07:28:11 io-sock (pid:360462 uid:33 type:io_sock_t__run) failed to access /dev/usb/io-usb-otg
+

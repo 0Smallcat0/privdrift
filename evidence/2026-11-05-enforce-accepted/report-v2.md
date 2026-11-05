@@ -1,3 +1,4 @@
+<!-- privdrift-report -->
 ## privdrift: PASS
 
 Baseline `system-baseline-v2.policy` vs observed `v2/ (union of 4 phases)`; gate fails on widening at `elevated` or above.

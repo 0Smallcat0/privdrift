@@ -1,0 +1,102 @@
+# privdrift merge gate: boot the branch's QNX 8.0 image with secpolgenerate,
+# run the test phases, and fail the pull request if they needed privileges the
+# reviewed baseline does not grant.  The report is posted as a PR comment and
+# each gained privilege is annotated on the snapshot line that shows it.
+#
+# capture needs a self-hosted runner with the QNX SDP 8.0 and QEMU (Linux, KVM
+# recommended); gate needs only Python.  ci/run_local.py runs both jobs of this
+# file on a workstation.
+#
+# In this repository both demo versions live side by side and PHASES picks the
+# one under test; a product repository keeps one phase file and the pull
+# request changes the code.
+name: privdrift
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  BASELINE: demo/vsig/system-baseline.policy   # the reviewed policy, kept in the repository
+  PHASES: demo/vsig/phases-v2.txt               # the test phases, one "name: command" per line
+  TYPES: vsig*                                  # report only these types (empty: the whole system)
+
+jobs:
+  capture:
+    # Runner settings come from the runner's environment (its .env file);
+    # unset ones take the defaults in brackets:
+    #   QNX_SDP  SDP install directory                      [/opt/qnx800]
+    #   SSH_KEY  key for root on the image; it trusts KEY.pub [~/.ssh/id_ed25519]
+    #   PORT     host port forwarded to the image's sshd    [2222]
+    #   QEMU     command that starts/stops an image         [vm/run-qemu.sh]
+    #   TARGET   command prefix that runs a command on it   [ssh as root via PORT]
+    runs-on: [self-hosted, linux, x64, qnx]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the application and an image that observes everything
+        run: |
+          source "${QNX_SDP:-/opt/qnx800}/qnxsdp-env.sh" >/dev/null
+          make -C demo/vsig
+          python3 vm/build_image.py ci-open --secpol open --ssh-ident "${SSH_KEY:-$HOME/.ssh/id_ed25519}.pub"
+
+      - name: Boot it in QEMU
+        run: ${QEMU:-vm/run-qemu.sh} vm/images/ci-open "${PORT:-2222}" start
+
+      - name: Capture what boot and each test phase needed
+        run: |
+          ssh="ssh -i ${SSH_KEY:-$HOME/.ssh/id_ed25519} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          python3 -m privdrift capture --wait 300 --boot --phases "$PHASES" --out captures \
+            --target "${TARGET:-$ssh -o BatchMode=yes -p ${PORT:-2222} root@127.0.0.1}"
+
+      - name: Stop QEMU
+        if: always()
+        run: |
+          ${QEMU:-vm/run-qemu.sh} vm/images/ci-open "${PORT:-2222}" stop
+          cp vm/images/ci-open/output/qemu.out captures/boot-console.txt 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: privdrift-captures
+          path: captures
+
+  gate:
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: privdrift-captures
+          path: captures
+
+      - name: privdrift gate
+        run: |
+          python -m privdrift diff "$BASELINE" --phases captures ${TYPES:+--types "$TYPES"} \
+            --denials fail --github --out privdrift-report.md
+
+      - name: Post the report on the pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          test -s privdrift-report.md || exit 0
+          # one comment per pull request, updated on every push (found by the report's first line)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq \
+                '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- privdrift-report -->"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@privdrift-report.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file privdrift-report.md
+          fi

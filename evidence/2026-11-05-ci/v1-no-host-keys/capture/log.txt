@@ -1,0 +1,68 @@
+=== job capture (workspace $GITHUB_WORKSPACE, event workflow_dispatch)
+--- step 1: actions/checkout@v4
+checked out the working tree: 433 files
+--- step 2: Build the application and an image that observes everything
+make: Entering directory '$GITHUB_WORKSPACE/demo/vsig'
+mkdir -p build/x86_64
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -Werror -std=gnu11 -o build/x86_64/vsigd-v1 vsigd.c -lsecpol
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -Werror -std=gnu11 -DVSIG_V2 -o build/x86_64/vsigd-v2 vsigd.c -lsecpol
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -Werror -std=gnu11 -o build/x86_64/vsig-dash vsig-dash.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -Werror -std=gnu11 -o build/x86_64/vsig-upload vsig-upload.c -lsocket
+make: Leaving directory '$GITHUB_WORKSPACE/demo/vsig'
+build_image: mkqnximage --type=qemu --arch=x86_64 --secpol=open --policy=none --ssh-ident=~/.claude/jobs/e7522eb4/tmp/qnx/ssh/id_ed25519.pub --hostname=ci-open --build  (in $GITHUB_WORKSPACE\vm\images\ci-open)
+Options changed
+Generating public/private ed25519 key pair.
+Enter file in which to save the key (~/.ssh/id_ed25519): Generating public/private ed25519 key pair.
+Enter file in which to save the key (~/.ssh/id_ed25519): cat: local/misc_files/ssh_host_rsa_key.pub: No such file or directory
+cat: local/misc_files/ssh_host_ed25519_key.pub: No such file or directory
+Generating output/build/mount_fs.sh
+Generating output/build/expandfs.sh
+Generating output/build/post_startup.sh
+Generating output/build/start_net.sh
+Generating output/build/startup.sh
+Generating output/build/passwd
+Generating output/build/group
+Generating output/build/shadow
+Generating output/build/ifs.build
+Generating output/build/system.build
+Generating output/build/data.build
+Generating output/build/qemu_options
+Generating output/build/secpolgen_start.sh
+Generating output/build/secpolused
+Compiling the secpol used events . . .
+Building disk
+Generating system partition . . .
+Generating data partition . . .
+Warning: Host file 'local/misc_files/ssh_host_rsa_key' missing.
+Warning: Host file 'local/misc_files/ssh_host_ed25519_key' missing.
+Generating ifs . . .
+Building boot partition . . .
+Building disk . . .
+Target type: qemu
+Architecture: x86_64
+Security: open
+Repositories:
+    
+    D:/qnx/qnx800/target/qnx
+
+Options with non-default values:
+
+--secpol='open'
+
+For full list of options, run "mkqnximage --options"
+--- step 2: exit 0
+--- step 3: Boot it in QEMU
+started pid 412; console log: $GITHUB_WORKSPACE/vm/images/ci-open/output/qemu.out; ssh -p 2250 root@127.0.0.1
+--- step 3: exit 0
+--- step 4: Capture what boot and each test phase needed
+phase 00-boot: 480 policy lines
+phase 01-start: exit 0, 0.2s, 201 policy lines
+phase 02-dashboard: exit 0, 0.2s, 199 policy lines
+phase 03-stop: exit 0, 1.2s, 197 policy lines
+--- step 4: exit 0
+--- step 5: Stop QEMU
+stopped 412
+--- step 5: exit 0
+--- step 6: actions/upload-artifact@v4
+uploaded captures as artifact privdrift-captures
+=== job capture: success

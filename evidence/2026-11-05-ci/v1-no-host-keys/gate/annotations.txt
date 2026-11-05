@@ -1,0 +1,1 @@
+::error file=captures/00-boot/policy.txt,line=43,title=privdrift CRITICAL%3A (all types)::custom ability iofunc/chown now allowed by default for root

@@ -17,7 +17,7 @@
       "phases": [
         "01-start"
       ],
-      "source": ""
+      "source": "01-start/policy.txt:206"
     },
     {
       "kind": "ability_added",
@@ -111,7 +111,7 @@
       "phases": [
         "03-debug-node"
       ],
-      "source": ""
+      "source": "03-debug-node/policy.txt:224"
     },
     {
       "kind": "ability_added",
@@ -173,7 +173,7 @@
       "phases": [
         "03-debug-node"
       ],
-      "source": ""
+      "source": "03-debug-node/policy.txt:224"
     },
     {
       "kind": "ability_added",
@@ -222,7 +222,7 @@
       "phases": [
         "01-start"
       ],
-      "source": ""
+      "source": "01-start/policy.txt:206"
     },
     {
       "kind": "ability_added",
@@ -316,7 +316,7 @@
       "phases": [
         "03-debug-node"
       ],
-      "source": ""
+      "source": "03-debug-node/policy.txt:224"
     },
     {
       "kind": "ability_added",
@@ -378,7 +378,7 @@
       "phases": [
         "03-debug-node"
       ],
-      "source": ""
+      "source": "03-debug-node/policy.txt:224"
     },
     {
       "kind": "ability_added",
@@ -506,5 +506,6 @@
       "values": "(no subrange: unrestricted)"
     }
   ],
-  "denied": []
+  "denied": [],
+  "other_failures": []
 }

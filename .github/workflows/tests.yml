@@ -1,0 +1,21 @@
+# privdrift's own tests: they run on the policies and snapshots captured from
+# QNX 8.0 (evidence/), so no QNX SDP or QEMU is needed.  Tests that call the
+# QNX policy compiler are skipped without the SDP.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the test suite
+        run: |
+          python -m pip install pytest
+          python -m pytest -q

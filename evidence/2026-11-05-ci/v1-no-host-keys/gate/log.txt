@@ -1,0 +1,12 @@
+=== job gate (workspace $GITHUB_WORKSPACE, event workflow_dispatch)
+--- step 1: actions/checkout@v4
+checked out the working tree: 434 files
+--- step 2: actions/setup-python@v5
+python from PATH (asked for 3.12)
+--- step 3: actions/download-artifact@v4
+downloaded artifact privdrift-captures to captures
+--- step 4: privdrift gate
+::error file=captures/00-boot/policy.txt,line=43,title=privdrift CRITICAL%3A (all types)::custom ability iofunc/chown now allowed by default for root
+--- step 4: exit 1
+--- step 5: Post the report on the pull request: skipped (if: always() && github.event_name == 'pull_request')
+=== job gate: failure

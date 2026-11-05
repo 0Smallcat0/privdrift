@@ -1,0 +1,197 @@
+# This represents a policy that should allow a system to perform all the
+# same actions as have been observed since the policy generator has been
+# running.
+
+# Don't want any default abilities
+type default_rules;
+allow default_rules self:ability {};
+
+type console_t;
+type default;
+type devb_t;
+type devb_t__run;
+type devc_pty_t;
+type devc_pty_t__run;
+type devc_t;
+type devc_t__run;
+type dhcpcd_t;
+type dumper_t;
+type dumper_t__run;
+type fsevmgr_t;
+type fsevmgr_t__run;
+type io_sock_t;
+type io_sock_t__run;
+type io_usb_t;
+type mqueue_t;
+type mqueue_t__run;
+type pci_server_t;
+type pipe_t;
+type pipe_t__run;
+type qconn_t;
+type random_t;
+type random_t__run;
+type slogger_t;
+type slogger_t__run;
+type sshd_t;
+type sshd_t__privsep;
+type user_root_t;
+type vsig_dash_t;
+type vsigd_t;
+type vsigd_t__run;
+
+ability iofunc/dup allow { root };
+ability vfs/mount-blk allow { root };
+ability vfs/pregrow allow { root };
+ability vfs/relearn allow { root };
+ability vfs/stats-clear allow { root };
+ability vfs/fs-control allow { root };
+ability network/privport allow { root };
+ability network/rawsocket allow { root };
+ability network/reuseport allow { root };
+ability network/ipsec allow { root };
+ability network/admin allow { root };
+ability network/jailroot allow { root nonroot };
+
+# === Rules for type devb_t ============
+allow_attach devb_t {
+    /boot
+    /data
+    /system
+};
+allow devb_t self:ability {
+    nonroot
+    pathspace
+    rsrcdbmgr
+    prot_exec
+    map_fixed
+};
+derive_type devb_t run devb_t__run;
+
+# === Rules for type devb_t__run ============
+allow_attach devb_t__run {
+    /boot
+    /data
+    /system
+};
+allow devb_t__run self:ability {
+    nonroot
+    pathspace
+    rsrcdbmgr
+    prot_exec
+    map_fixed
+};
+
+# === Rules for type devc_pty_t ============
+derive_type devc_pty_t run devc_pty_t__run;
+
+# === Rules for type devc_t ============
+derive_type devc_t run devc_t__run;
+
+# === Rules for type dumper_t ============
+derive_type dumper_t run dumper_t__run;
+
+# === Rules for type fsevmgr_t ============
+derive_type fsevmgr_t run fsevmgr_t__run;
+
+# === Rules for type io_sock_t ============
+allow io_sock_t self:ability {
+    nonroot
+    getid
+    channel_connect:io_usb_t
+};
+derive_type io_sock_t run io_sock_t__run;
+
+# === Rules for type io_sock_t__run ============
+allow io_sock_t__run self:ability {
+    nonroot
+    getid
+    channel_connect:io_usb_t
+};
+
+# === Rules for type io_usb_t ============
+allow io_usb_t self:ability {
+    nonroot
+    xprocess_mem_read:33
+};
+
+# === Rules for type mqueue_t ============
+derive_type mqueue_t run mqueue_t__run;
+
+# === Rules for type pipe_t ============
+derive_type pipe_t run pipe_t__run;
+
+# === Rules for type random_t ============
+allow random_t self:ability {
+    nonroot
+    srandom
+};
+derive_type random_t run random_t__run;
+
+# === Rules for type random_t__run ============
+allow random_t__run self:ability {
+    nonroot
+    srandom
+};
+
+# === Rules for type slogger_t ============
+allow slogger_t self:ability {
+    nonroot
+    xprocess_query:0,47
+};
+derive_type slogger_t run slogger_t__run;
+
+# === Rules for type slogger_t__run ============
+allow slogger_t__run self:ability {
+    nonroot
+    xprocess_query:0,47
+};
+
+# === Rules for type sshd_t ============
+allow sshd_t self:ability {
+    nonroot
+    spawn
+    fork
+    prot_exec
+    pgrp
+    map_fixed
+    chroot:0
+    channel_connect:slogger_t,devb_t,random_t,pipe_t,io_sock_t
+    settypeid:sshd_t__privsep,user_root_t
+    untrusted_exec
+    network/jailroot
+};
+allow sshd_t self:ability {
+    gain_priv:setuid,setgid
+};
+derive_type sshd_t privsep sshd_t__privsep;
+
+# === Rules for type sshd_t__privsep ============
+allow sshd_t__privsep self:ability {
+    nonroot
+    setuid:15
+    setgid:15
+};
+
+# === Rules for type user_root_t ============
+allow user_root_t self:ability {
+    nonroot
+    setuid:0
+    setgid:0
+    fork
+    channel_connect:devb_t,io_sock_t
+    network/jailroot
+};
+allow user_root_t self:ability {
+    setgid:0
+    spawn
+    prot_exec
+    signal:15
+    pgrp
+    map_fixed
+    xprocess_query:20-22,24-25,29-30,33-34,37-38,43-44,47-48,120
+    channel_connect:slogger_t,devb_t,pipe_t
+};
+
+# === Rules for type vsigd_t ============
+derive_type vsigd_t run vsigd_t__run;
+
