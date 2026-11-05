@@ -88,6 +88,8 @@ vm/run-qemu.sh vm/images/open 2222 start      # Windows: run this inside WSL
 
 # 2. capture the test phases of each version
 T="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -p 2222 root@127.0.0.1"
+# Windows host: use WSL's ssh ("wsl.exe -d Ubuntu -- ssh ..."); Windows OpenSSH
+# fails on the forwarded port with "Corrupted MAC on input"
 python -m privdrift capture --target "$T" --phases demo/vsig/phases-v1.txt --out run/v1
 python -m privdrift capture --target "$T" --phases demo/vsig/phases-v2.txt --out run/v2
 
