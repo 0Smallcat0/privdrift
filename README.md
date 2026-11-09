@@ -127,6 +127,9 @@ Things that only showed up on the real system and are now handled:
 
 ## Requirements
 
+Replaying the recorded captures (`diff`, `accept`, the tests) needs only
+Python. Capturing from a QNX target needs:
+
 * QNX SDP 8.0 (free non-commercial licence via QNX Everywhere), with the
   security policy packages that provide `secpolgenerate`.
 * A Linux host or WSL 2 with `qemu-system-x86_64` (KVM if available).
