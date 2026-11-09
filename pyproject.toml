@@ -25,3 +25,6 @@ privdrift = "privdrift.cli:main"
 
 [tool.setuptools]
 packages = ["privdrift"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
