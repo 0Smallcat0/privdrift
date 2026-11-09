@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "privdrift"
+version = "0.1.0"
+description = "Least-privilege regression gate for QNX OS 8.0 security policies"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "PyYAML"]
+
+[project.scripts]
+privdrift = "privdrift.cli:main"
+
+[tool.setuptools]
+packages = ["privdrift"]

@@ -21,6 +21,35 @@ without noticing. privdrift turns that into a merge check:
 3. **accept**: after review, write the new baseline. privdrift runs
    `secpolcompile` on it, so what you commit is what QNX will load.
 
+## Try it in one minute, without QNX
+
+The repository keeps the snapshots privdrift captured from QNX 8.0 in QEMU
+(`evidence/`), so the gate can be replayed on any machine with Python 3.10 or
+later. From a clone of this repository:
+
+```sh
+python -m pip install .     # no dependencies; installs the privdrift command
+
+# release 1.0 against its reviewed baseline: PASS, exit 0
+privdrift diff demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v1 --types 'vsig*'
+
+# the feature branch: FAIL, exit 1, 13 blocking changes, 2 of them critical
+privdrift diff demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*'
+
+# a change to the QNX image instead of the application (--cryptodev=yes): FAIL, exit 1
+privdrift diff evidence/2026-11-05-configs/base-config.policy --phases evidence/2026-11-05-configs/cryptodev
+
+# after review, accept the branch and gate it again: PASS, exit 0
+privdrift accept demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*' --out accepted.policy
+privdrift diff accepted.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*'
+```
+
+Without the QNX SDP, `accept` writes the baseline and says it could not run
+`secpolcompile`; with the SDP environment sourced it also compiles it.
+`tests/test_quickstart.py` runs exactly these commands from this README, so
+they stay true. Capturing new snapshots needs QNX: see
+[Build and run](#build-and-run).
+
 ## What it found on QNX 8.0
 
 The demo in `demo/vsig` is a small resource manager, `/dev/vsig`, that serves
