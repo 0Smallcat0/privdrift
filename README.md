@@ -310,7 +310,10 @@ its report.
   prints one annotation per gained privilege on the snapshot line that shows
   it and appends the report to the job summary.
 * Exit status: 0 pass, 1 blocking change (or, with `--denials fail`, a call
-  the policy refused during a phase), 2 usage, parse or target error.
+  the policy refused during a phase), 2 usage, parse or target error. A
+  `--types` pattern that matches no type in the baseline or the observed
+  policy is a usage error (exit 2), so a typo or a quote the shell kept
+  cannot scope the report to nothing and pass the gate.
 
 Not exercising a privilege in a run does not prove it is unnecessary; such
 privileges are listed for information and never removed automatically.

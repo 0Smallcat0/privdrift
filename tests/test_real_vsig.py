@@ -81,6 +81,18 @@ def test_cli_exit_codes(tmp_path):
     assert main(["diff", str(BASELINE), "--phases", str(tmp_path)]) == 2
 
 
+
+def test_types_matching_nothing_is_a_usage_error(tmp_path):
+    # a pattern that matches no type would scope the report to nothing and
+    # pass the branch; cmd.exe passes 'vsig*' to privdrift with its quotes
+    for pat in ["'vsig*'", "vsgi*"]:
+        assert main(["diff", str(BASELINE), "--phases", str(VSIG / "v2"), "--types", pat]) == 2
+        assert main(["diff", str(BASELINE), "--phases", str(VSIG / "v2"), "--types", "vsig*", pat]) == 2
+        out = tmp_path / "new.policy"
+        assert main(["accept", str(BASELINE), "--phases", str(VSIG / "v2"), "--types", pat,
+                     "--out", str(out)]) == 2
+        assert not out.exists()
+
 def test_accept_then_gate_passes(tmp_path):
     new_base = tmp_path / "baseline-v2.policy"
     assert main(["accept", str(BASELINE), "--phases", str(VSIG / "v2"), "--types", "vsig*",
