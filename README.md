@@ -125,6 +125,94 @@ Things that only showed up on the real system and are now handled:
   critical. `vm/build_image.py` now makes the keys itself
   (`evidence/2026-11-05-ci/`).
 
+## Explanation and suggested fix: AI proposes, privdrift proves
+
+`privdrift explain` (or `privdrift diff --explain`) adds a plain-language
+explanation to every blocking change: what it allows, the risk if the process
+is compromised, why it probably appeared (test phase and snapshot line), and a
+suggested fix (narrow the range, drop the grant, move it to a separate helper
+type, or a code change) with the concrete policy edit.
+
+The model writes the text; privdrift decides which fix is shown. Each proposed edit
+is applied to a copy of the observed policy, and privdrift re-runs its model,
+diff and gate on it, and `secpolcompile` when the SDP is installed. A fix is
+shown only as **verified: removes this blocking change and adds no new
+widening**, together with the unified diff of the policy that was checked.
+A rejected fix goes back to the model with privdrift's reason (for example
+"secpolcompile would refuse it: user_root_t could switch to vsigd_t and gain
+mem_phys, which its gain_priv no longer lists"), up to `--attempts` times.
+The gate verdict and the exit code never depend on the model.
+
+On the feature branch (13 blocking changes), Claude Haiku 5.5 got all 13 fixes
+verified, including `secpolcompile`, in 17 calls costing US$0.016. privdrift
+rejected 4 of its 17 proposals (3 that `secpolcompile` would refuse, 1 that
+did not match the policy), and with the reason sent back the model fixed
+each of those changes. Claude Sonnet 5.5 got 12 of 13 (US$0.20); the change it did
+not fix is shown with its rejection reason only
+(`evidence/2026-12-02-explain/`).
+
+The recorded Haiku run replays with no key and no network:
+
+```sh
+privdrift explain demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*' \
+    --recorded evidence/2026-12-02-explain/recorded-claude-haiku-5-5.json --match "mem_phys granted"
+```
+
+The output below is from that recorded run (`explain-v2-hpet.md`, shortened):
+
+```
+#### CRITICAL `vsigd_t`: mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers
+
+- What it allows: Lets the vsigd server map a fixed hardware register block (one 4 KB page at
+  0xfed00000) directly into its memory, so it can read and write device registers. ...
+- Risk if the process is compromised: An attacker who takes over vsigd could read or change the
+  device's control registers directly, bypassing the operating system's normal access checks. ...
+- Why it appeared: The 01-start test phase needs this register mapping during startup, ...
+- Suggested fix (verified: removes this blocking change from vsigd_t and adds no new widening; the
+  moved grant sits only on the new helper type vsigd_init_t, which no existing type can switch to,
+  and is reviewed as that type's own grant): Move the register-mapping right out of the
+  long-running vsigd_t into a separate startup-only type, ...
+- Also clears: 1 other blocking change
+
++type vsigd_init_t;
++allow vsigd_init_t self:ability {
++    nonroot
++    mem_phys:4275044352-4275048447
++};
+ ...
+-    mem_phys:4275044352-4275048447
+```
+
+Live runs:
+
+```sh
+# Anthropic (default model claude-haiku-5-5; --model claude-sonnet-5-5 for Sonnet)
+export PRIVDRIFT_ANTHROPIC_KEY=...        # or ANTHROPIC_API_KEY
+privdrift diff demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*' --explain
+
+# any OpenAI-compatible server, for example a local model
+privdrift explain demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*' \
+    --llm-url http://localhost:11434/v1 --model <model name>
+
+# no model: privdrift's own text and fixes, verified the same way
+privdrift explain demo/vsig/system-baseline.policy --phases evidence/2026-11-05-vsig/v2 --types 'vsig*' --offline
+```
+
+With no key set, `--explain` prints one notice line and uses the offline
+text; exit codes stay the same. `--usage-log` writes tokens and cost per call,
+`--max-cost` stops calling the model at a spend limit, and `--record` saves
+the answers for replay. In the PR comment the section sits, folded, under the
+blocking table and is marked as model-written and verified by privdrift; the
+JSON report carries the same fields (`explanation_meta`, `explanations`).
+
+**Prompt injection.** The model sees only the structured diff fields, never
+source code. Type names, paths and values come from the system under test, so
+they are passed as quoted data inside tags that the instructions declare
+untrusted. Every answer must match a JSON schema (fixed fields, length limits,
+edits restricted to policy names and values); an answer that fails is dropped
+and the offline text is shown instead. Model text is escaped before it goes
+into the Markdown report (no HTML, links or images), and no edit is shown unless privdrift verified it.
+
 ## Requirements
 
 Replaying the recorded captures (`diff`, `accept`, the tests) needs only
@@ -187,7 +275,13 @@ privdrift diff BASELINE [OBSERVED] [--phases DIR] [--types GLOB...]
                [--fail-on critical|elevated|any] [--denials report|fail]
                [--format md|json] [--out FILE] [--github]
 privdrift accept BASELINE [OBSERVED] [--phases DIR] [--types GLOB...] --out FILE
+privdrift explain BASELINE [OBSERVED] [--phases DIR] [--types GLOB...] [--format md|json] [--out FILE]
+                  [--model NAME] [--llm-url URL] [--offline] [--recorded FILE] [--record FILE]
+                  [--match TEXT] [--attempts N] [--usage-log CSV] [--max-cost USD]
 ```
+
+`diff --explain` takes the same explanation options and adds the section to
+its report.
 
 * A phase file has one `name: command` per line; `#` starts a comment.
 * `capture --boot` first saves what the system needed from power-on until
@@ -263,7 +357,8 @@ The tests run against policies and snapshots captured from QNX 8.0 in QEMU
 ## Layout
 
 ```
-privdrift/        the tool (policy parser, effective-permission model, diff, report, capture)
+privdrift/        the tool (policy parser, effective-permission model, diff, report, capture,
+                  explain: model-written explanations with privdrift-verified fixes)
 demo/vsig/        demo resource manager, test phases, baseline policies
 vm/               build_image.py (mkqnximage wrapper), run-qemu.sh, mkqnximage snippets
 .github/workflows privdrift.yml (the merge gate), tests.yml

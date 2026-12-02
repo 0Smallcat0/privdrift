@@ -47,6 +47,8 @@ The same gate reviews QNX's own services when the **image** changes. Turning on 
 
 It is built for CI: a two-job GitHub Actions workflow (QEMU capture on a self-hosted runner, gate on `ubuntu-latest`) posts one sticky pull-request comment that leads with the verdict and the blocking changes, adds one annotation per gained privilege on the snapshot line that shows it, and ends with the exact `accept` command. JSON output and exit codes 0/1/2 fit any other CI.
 
+**AI proposes, privdrift proves.** `privdrift explain` (or `diff --explain`) gives each blocking change an explanation a non-QNX reviewer can follow: what it allows, the risk if the process is compromised, why it probably appeared, and a suggested fix with the concrete policy edit. The model sees only the structured diff fields, never source code, and answers in a fixed JSON schema. It does not decide which fix is shown. privdrift applies every proposed edit to a copy of the policy, re-runs its model, diff and gate, and compiles the result with QNX's `secpolcompile` (as in every run reported here). A fix is offered only as "verified: removes this blocking change and adds no new widening", with the diff of the policy that was checked. A rejected fix goes back to the model with privdrift's reason. On the branch's 13 blocking changes, Claude Haiku 5.5 got **13 of 13 fixes verified in 17 calls for US$0.016**. privdrift rejected 4 of its proposals, 3 of them because its check showed `secpolcompile` would refuse the policy, and with the reason sent back the model fixed each of those changes. For the critical HPET grant, the verified fix moves `mem_phys` to a new startup helper type that no other type can switch to, which also clears the root-login escalation. The gate verdict never depends on the model. Without a key it falls back to privdrift's own text with the same exit codes, and a recorded run replays with no key and no network.
+
 **Try it in one minute, without QNX:** the repository keeps the snapshots captured from QNX 8.0, so `python -m pip install .` followed by the five commands in the README replays the release (PASS), the branch (FAIL, 13 blocking), the cryptodev image change (FAIL) and the accept-and-regate loop (PASS). A test runs those README commands as written, on every push, on Python 3.10 and 3.12.
 
 ### How we built it
@@ -55,7 +57,8 @@ It is built for CI: a two-job GitHub Actions workflow (QEMU capture on a self-ho
 - **A QNX-native demo.** `demo/vsig/vsigd.c` is a resource manager built with `qcc`: it serves signals over native message passing through `resmgr_attach`, maps the HPET with `mmap_device_memory`, drops to its derived run type with `secpol_transition_type()`, and spawns its upload helper into a derived type with `secpol_posix_spawnattr_settypeid()`.
 - **A policy model, not a text diff.** `privdrift/policy.py` parses the QNX 8.0 policy language (`type`, `allow`, `allow_attach`, `allow_link`, attributes, ranges, `nonroot` blocks, `derive_type`, `gain_priv`, defaults); it parses the entire boot policy of an open image (30 types) with no opaque statements. `model.py` expands it into effective grants per type and scope and computes which types can reach which through `settypeid`; `diff.py` ranks each change; `attribute.py` ties it to a phase and line. Anything not modelled (for example `mount_point`) is compared as text and reported as UNANALYZED, which always blocks: nothing is silently treated as safe.
 - **Closed against QNX's own tools.** `emit.py` writes baselines back as policy text, and every accepted baseline is checked with `secpolcompile`.
-- **Tested on captured QNX output.** 65 pytest tests run over policies and snapshots captured from QNX 8.0 (`evidence/`). `ci/run_local.py` runs both jobs of the workflow file on a workstation; run that way, each run building and booting a new image, the release passed and the branch failed with the same 13 blocking changes. Python standard library only.
+- **A model that has to pass the gate.** `privdrift/explain.py` calls the Anthropic Messages API (or any OpenAI-compatible server, or nothing with `--offline`) over the standard library, with JSON-schema structured output. Each answer is schema-checked again locally, and each proposed edit is applied to a copy of the policy model and proven with the same diff, gate and `secpolcompile` used for every baseline. Type names and paths from the system under test are passed as quoted, untrusted data. A per-call usage log and a spend cap keep the cost visible; the full Haiku and Sonnet runs on the branch cost US$0.22 together.
+- **Tested on captured QNX output.** 92 pytest tests run over policies and snapshots captured from QNX 8.0 (`evidence/`). `ci/run_local.py` runs both jobs of the workflow file on a workstation; run that way, each run building and booting a new image, the release passed and the branch failed with the same 13 blocking changes. Python standard library only.
 
 Where to verify the QNX connection: `demo/vsig/vsigd.c` (QNX resource-manager and secpol APIs), `vm/build_image.py` and `vm/run-qemu.sh` (mkqnximage images in QEMU), `privdrift/capture.py` (`secpolgenerate` on the target), `privdrift/cli.py` (`secpolcompile` on the host), `evidence/` (every capture, enforcing run and report from QNX 8.0, with how each was made in `runs.txt`).
 
@@ -74,6 +77,7 @@ Four behaviours only showed up on the real system, and each is now handled in co
 - The accept loop is closed: the baseline privdrift writes compiles with `secpolcompile` and, enforced on QNX, runs every branch phase with no refusal and no missing rule.
 - It is reproducible. A new image built from the README steps reproduced the same changes, tiers and phases; two boots of the same image gave the same boot policy, so even the boot can be gated like a test phase.
 - It finds escalation, not just edits: the critical `user_root_t` finding is a reach through `settypeid`, invisible to any line diff of the application's own type.
+- Every AI-suggested fix that a reviewer sees has passed the same gate and `secpolcompile`: 13 of 13 on the branch, for under two cents.
 
 ### What we learned
 
@@ -91,7 +95,7 @@ Four behaviours only showed up on the real system, and each is now handled in co
 
 ## Built with
 
-python, c, qnx, qnx-sdp-8.0, qnx-security-policy, secpolgenerate, secpolcompile, mkqnximage, qcc, qemu, kvm, wsl, github-actions, pytest
+python, c, qnx, qnx-sdp-8.0, qnx-security-policy, secpolgenerate, secpolcompile, mkqnximage, qcc, qemu, kvm, wsl, github-actions, pytest, anthropic-claude-api
 
 ## Try it out (links)
 
@@ -121,11 +125,17 @@ All paths are in `D:\contests\qnx\`. Checked 2026-11-09.
 | reproducible on a new image; two boots same policy | `evidence/2026-11-05-repro/report-v2.md` (13 blocking); `evidence/2026-11-05-configs/report-base-2.md` (PASS) |
 | 100-line errors log, dhcpcd refusal pushed out | `README.md` "Things that only showed up on the real system", third bullet |
 | root-via-nonroot reported missing | `evidence/2026-11-05-enforce-run1/root-via-nonroot-check.txt` |
-| 65 pytest tests | `py -3.12 -m pytest -q` on 2026-11-09: 65 passed (commit cef610c and later) |
+| 92 pytest tests | `py -3.12 -m pytest -q` on 2026-12-02 with the SDP present: 92 passed (65 before the explain feature, 27 in `tests/test_explain.py`) |
+| Haiku 13 of 13 verified, 17 calls, US$0.016, checked with `secpolcompile` | `evidence/2026-12-02-explain/explain-v2-claude-haiku-5-5.json` `meta` (verified 13, rejected 0, calls 17, cost_usd 0.016184, checked_by includes secpolcompile); per-call rows in `notes/explain-api-usage.csv` |
+| 4 of Haiku's 17 proposals rejected, 3 by privdrift's gain_priv check ("secpolcompile would refuse it"), 1 not matching the policy; each of those changes then verified | same file, `explanations[*].attempts` (gain_priv of `user_root_t`: 1 rejected; gain_priv of `vsigd_t`: 2; settypeid of `vsigd_t`: 1) |
+| HPET fix: move `mem_phys` to new helper type, also clears the `user_root_t` escalation | same file, the `vsigd_t` `mem_phys` row: `move_to_new_type` to `vsigd_init_t`, `also_removes` lists the `user_root_t` reach; replay `evidence/2026-12-02-explain/explain-v2-hpet.md` |
+| Haiku + Sonnet full runs US$0.22 together | `explain-v2-claude-haiku-5-5.json` 0.016184 + `explain-v2-claude-sonnet-5-5.json` 0.202118 |
+| model sees only structured diff fields; schema; untrusted data; offline fallback with same exit codes | `privdrift/explain.py` (`facts`, `prompt`, `SCHEMA`, `validate`); `tests/test_explain.py` (schema drops, markup injection, missing key keeps exit 1 and 0) |
+| recorded run replays with no key and no network | `evidence/2026-12-02-explain/recorded-claude-haiku-5-5.json`; `tests/test_explain.py` recorded-replay test (13 of 13 verified, network patched to fail) |
 | quick start runs on Python 3.10 and 3.12 | 2026-11-09: fresh clone, `uv venv --python 3.10`, `pip install .[test]`, the five README commands gave exit 0/1/1/0/0, 65 passed; WSL Ubuntu Python 3.12.3 fresh clone: install ok, branch FAIL 13, 58 passed 7 skipped (no SDP) |
 | QEMU 8.2.2 + KVM | `evidence/2026-11-05-ci/runs.txt` header; `evidence/2026-11-05-configs/runs.txt` header |
 | QNX APIs in the demo | `demo/vsig/vsigd.c` lines 110 (`secpol_posix_spawnattr_settypeid`), 135-146 (`resmgr_attach`, `mmap_device_memory`), 153 (`secpol_transition_type`) |
 | first commit 2026-11-04 | `git log --reverse` (66468a0, 2026-11-04 10:30 +0800); submission period starts 2026-11-02 (rules) |
 | Python standard library only | `pyproject.toml` `dependencies = []` |
 
-Not claimed anywhere in the text: that unexercised privileges are unnecessary, that the tool certifies security, any AI feature, any run on physical QNX hardware, any user or customer.
+Not claimed anywhere in the text: that unexercised privileges are unnecessary, that the tool certifies security, that the model's explanation text is correct (only its fixes are verified, by privdrift), any run of a local or OpenAI-compatible model (that backend is tested with a mocked server only), any run on physical QNX hardware, any user or customer.
