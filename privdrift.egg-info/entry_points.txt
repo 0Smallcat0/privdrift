@@ -1,0 +1,2 @@
+[console_scripts]
+privdrift = privdrift.cli:main

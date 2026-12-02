@@ -52,12 +52,26 @@ def _observed(a: argparse.Namespace):
     return obs, name, phases
 
 
+def _check_types(a: argparse.Namespace, *models) -> str | None:
+    """A --types pattern that matches no type would scope the report to
+    nothing and let the gate pass.  Treat it as a usage error instead (a typo,
+    or quotes the shell kept, as cmd.exe does with 'vsig*')."""
+    names = {n for m in models for n in (*m.types, *m.policy.types)}
+    for p in a.types or []:
+        if not any(fnmatch.fnmatchcase(n, p) for n in names):
+            return f"--types {p} matches no security type in the baseline or the observed policy"
+    return None
+
+
 def cmd_diff(a: argparse.Namespace) -> int:
     try:
         base = _load(a.base)
         obs, obs_name, phases = _observed(a)
     except (OSError, PolicyError) as e:
         print(f"privdrift: {e}", file=sys.stderr)
+        return 2
+    if err := _check_types(a, base, obs):
+        print(f"privdrift: {err}", file=sys.stderr)
         return 2
     if phases and all(p.delta for p in phases):
         # enforcing target: snapshots hold only what the baseline refused
@@ -122,6 +136,9 @@ def cmd_accept(a: argparse.Namespace) -> int:
         obs, _, phases = _observed(a)
     except (OSError, PolicyError) as e:
         print(f"privdrift: {e}", file=sys.stderr)
+        return 2
+    if err := _check_types(a, base, obs):
+        print(f"privdrift: {err}", file=sys.stderr)
         return 2
     if a.types:
         obs = _accept_scope(base, obs, a.types)
