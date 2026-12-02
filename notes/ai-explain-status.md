@@ -67,7 +67,7 @@
 9. `--match` explains a subset, while "also clears" still counts against all
    blocking changes.
 10. Hardening from the verifier round: Markdown links/images in model text
-   are escaped; `<` in quoted data is `<` so a path cannot close a tag;
+   are escaped; `<` in quoted data becomes `\u003c` so a path cannot close a tag;
    any failure on the model path (including a non-JSON 200 reply, which
    used to give exit 2) falls back to offline text with the gate's exit code.
 
@@ -134,7 +134,7 @@ blocks, not in the quick-start sh block).
   proves" (feature, numbers, recorded replay block + sample, live runs with
   key / local model / offline, prompt-injection note); Commands; Layout.
 - submission/devpost-text.md: AI paragraph in "What it does", build bullet,
-  accomplishment bullet, test count 90, Built with, 7 source rows, updated
+  accomplishment bullet, test count 92, Built with, 7 source rows, updated
   "Not claimed" line. Verifier report: `submission/查核-ai-explain-2026-12-02.md`.
 - submission/video-plan.md: scene 7 (1:45-2:00, 15 s) `privdrift explain`
   on the HPET row with the verified label; other scenes trimmed; total 2:50.
@@ -144,3 +144,9 @@ blocks, not in the quick-start sh block).
 - `fed4c0b` privdrift explain: code (`privdrift/explain.py`, `cli.py`,
   `report.py`), `tests/test_explain.py`, `evidence/2026-12-02-explain/`,
   `notes/explain-api-usage.csv`.
+- `63d136e` docs: README section, Devpost AI paragraph and source rows,
+  video scene 7, verifier report, this status file.
+- This file's final update (commits list and done line) is committed
+  separately after it.
+
+AI-EXPLAIN-DONE 2026-12-02T18:14

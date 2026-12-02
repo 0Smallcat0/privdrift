@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 1 | `_md` 只跳脫 `<` 和 `\|`，模型文字裡的 Markdown 連結和圖片在 PR 留言會變成可點的連結或圖片 | 要改（程式） | `_md` 另外跳脫 `[`、`]`；測試 `test_model_text_cannot_inject_markup` 加了連結和圖片案例；README 註明「no HTML, links or images」 |
 | 2 | HTTP 200 回非 JSON 時，`_post` 拋出 JSONDecodeError，退出碼從 1 變成 2 | 要改（程式） | `_post` 把讀不懂的回覆轉成 BackendError；`explain()` 把模型路徑上的任何錯誤都接住；新測試 `test_unreadable_model_reply_keeps_the_gate_exit_code` 確認退出碼仍是 1 |
-| 3 | 名稱或路徑裡的 `</change>` 能在提示中關掉資料標籤 | 要改（強化） | 新增 `_quoted()`，把 JSON 裡的 `<` 全部轉成 `<`；新測試 `test_names_cannot_close_the_data_tags` |
+| 3 | 名稱或路徑裡的 `</change>` 能在提示中關掉資料標籤 | 要改（強化） | 新增 `_quoted()`，把 JSON 裡的 `<` 全部轉成 `\u003c`；新測試 `test_names_cannot_close_the_data_tags` |
 | 4 | Devpost 寫「compiles the result with secpolcompile」，沒說要有 SDP | 要改（措辭） | 改成「(as in every run reported here)」；實跑的 `checked_by` 確實包含 secpolcompile |
 | 5 | 3 次退回是 privdrift 自己的 gain_priv 檢查預判，不是真的跑了 secpolcompile | 要改（措辭） | 改成「its check showed `secpolcompile` would refuse the policy」，出處表也一起改 |
 | 6 | 「It does not decide what is shown」範圍太大，說明文字其實是模型寫的 | 要改（措辭） | Devpost 和 README 都改成「which fix is shown」 |
