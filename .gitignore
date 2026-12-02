@@ -9,3 +9,9 @@ demo/*/build/
 # pip install . from a clone (README quick start)
 build/
 *.egg-info/
+# working notes and submission drafts stay local
+brief.md
+notes/
+rules/
+submission/
+tmp/

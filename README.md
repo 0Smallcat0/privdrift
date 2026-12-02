@@ -324,7 +324,8 @@ privileges are listed for information and never removed automatically.
 
 1. `capture`, on a self-hosted runner with the QNX SDP and QEMU: builds the
    application and an open image, boots it, runs `privdrift capture --boot`
-   and uploads the snapshots.
+   and uploads the snapshots. It skips pull requests from forks, so code
+   from outside the repository never runs on the runner.
 2. `gate`, on `ubuntu-latest` (Python only): `privdrift diff --denials fail
    --github` against the baseline committed in the repository. The check
    fails on a blocking change; the report goes to the job summary and to one
