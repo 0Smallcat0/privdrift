@@ -6,3 +6,6 @@ __pycache__/
 vm/images/
 # demo build output
 demo/*/build/
+# pip install . from a clone (README quick start)
+build/
+*.egg-info/
