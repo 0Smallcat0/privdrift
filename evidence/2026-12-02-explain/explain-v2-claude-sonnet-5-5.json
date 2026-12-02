@@ -1,0 +1,1448 @@
+{
+  "baseline": "system-baseline.policy",
+  "observed": "v2/ (union of 4 phases)",
+  "fail_on": "elevated",
+  "verdict": "fail",
+  "blocking": 13,
+  "meta": {
+    "backend": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "checked_by": "privdrift's model, diff and gate, and secpolcompile",
+    "changes": 13,
+    "verified": 12,
+    "rejected": 1,
+    "calls": 17,
+    "input_tokens": 49339,
+    "output_tokens": 10344,
+    "cost_usd": 0.202118
+  },
+  "explanations": [
+    {
+      "change": {
+        "kind": "reach_widened",
+        "type": "user_root_t",
+        "item": "vsigd_t",
+        "detail": "becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t",
+        "tier": "critical",
+        "scope": "",
+        "phases": [
+          "01-start"
+        ],
+        "source": "01-start/policy.txt:206"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "A process running as user_root_t (also reachable from sshd_t) can switch to the vsigd_t type, and that type now holds access to physical memory range 0xfed00000-0xfed00fff (raw hardware registers).",
+      "risk_if_compromised": "An attacker who controls user_root_t or sshd_t could become vsigd_t and read or write that physical memory, which can tamper with hardware or bypass the OS's memory protection.",
+      "why_it_appeared": "In the 01-start phase, the policy at 01-start/policy.txt:206 lets user_root_t switch to vsigd_t, and vsigd_t was newly given mem_phys for 0xfed00000-0xfed00fff.",
+      "fix": {
+        "kind": "separate_helper_type",
+        "summary": "Move the physical-memory grant off the long-running vsigd_t into a new short-lived helper type that user_root_t cannot switch to, and remove the gain_priv entry that only existed for that switch.",
+        "code_change": "Have vsigd_t do the physical-memory mapping in a separate helper process started under a new type vsigd_phys_t, then exit; vsigd_t itself should not map 0xfed00000-0xfed00fff.",
+        "policy_edits": [
+          {
+            "action": "move_to_new_type",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "mem_phys",
+            "values": [
+              "0xfed00000-0xfed00fff"
+            ],
+            "new_type": "vsigd_phys_t"
+          },
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "user_root_t",
+            "name": "gain_priv",
+            "values": [
+              "mem_phys"
+            ],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change from user_root_t and adds no new widening; the moved grant sits only on the new helper type vsigd_phys_t, which no existing type can switch to, and is reviewed as that type's own grant",
+        "also_removes": [
+          "vsigd_t: mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers",
+          "user_root_t: gain_priv range widened (root only): +mem_phys; may gain these privileges by switching to another type (secpolcompile demands this declaration)"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 11,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "A process running as user_root_t (also reachable from sshd_t) can switch to the vsigd_t type, and that type now holds access to physical memory range 0xfed00000-0xfed00fff (raw hardware registers).",
+            "risk_if_compromised": "An attacker who controls user_root_t or sshd_t could become vsigd_t and read or write that physical memory, which can tamper with hardware or bypass the OS's memory protection.",
+            "why_it_appeared": "In the 01-start phase, the policy at 01-start/policy.txt:206 lets user_root_t switch to vsigd_t, and vsigd_t was newly given mem_phys for 0xfed00000-0xfed00fff.",
+            "fix": {
+              "kind": "separate_helper_type",
+              "summary": "Move the physical-memory grant off the long-running vsigd_t into a new short-lived helper type that user_root_t cannot switch to, and remove the gain_priv entry that only existed for that switch.",
+              "code_change": "Have vsigd_t do the physical-memory mapping in a separate helper process started under a new type vsigd_phys_t, then exit; vsigd_t itself should not map 0xfed00000-0xfed00fff.",
+              "policy_edits": [
+                {
+                  "action": "move_to_new_type",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "mem_phys",
+                  "values": [
+                    "0xfed00000-0xfed00fff"
+                  ],
+                  "new_type": "vsigd_phys_t"
+                },
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "user_root_t",
+                  "name": "gain_priv",
+                  "values": [
+                    "mem_phys"
+                  ],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change from user_root_t and adds no new widening; the moved grant sits only on the new helper type vsigd_phys_t, which no existing type can switch to, and is reviewed as that type's own grant",
+            "also_removes": [
+              "vsigd_t: mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers",
+              "user_root_t: gain_priv range widened (root only): +mem_phys; may gain these privileges by switching to another type (secpolcompile demands this declaration)"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 11,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t",
+        "item": "mem_phys",
+        "detail": "mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers",
+        "tier": "critical",
+        "scope": "nonroot",
+        "phases": [
+          "01-start"
+        ],
+        "source": "01-start/policy.txt:206",
+        "values": "4275044352-4275048447"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "It lets the vsigd_t process map the physical memory block 0xfed00000-0xfed00fff (device hardware registers) into its own address space and read or write it directly, even after dropping root.",
+      "risk_if_compromised": "An attacker controlling vsigd_t could directly manipulate that hardware's registers, bypassing the operating system's normal protections, which could lead to hardware tampering, denial of service or a full system compromise.",
+      "why_it_appeared": "The 01-start test phase needed mem_phys for vsigd_t, and it is granted at 01-start/policy.txt:206.",
+      "fix": {
+        "kind": "separate_helper_type",
+        "summary": "Move the physical memory mapping into a new short-lived helper type so the long-running vsigd_t keeps no mem_phys grant.",
+        "code_change": "Have vsigd_t do the register access in a small helper process started only when needed, which maps 0xfed00000-0xfed00fff, does its work and exits; vsigd_t talks to it over normal IPC and never maps physical memory itself.",
+        "policy_edits": [
+          {
+            "action": "move_to_new_type",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "mem_phys",
+            "values": [
+              "0xfed00000-0xfed00fff"
+            ],
+            "new_type": "vsigd_t__hwinit"
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change from vsigd_t and adds no new widening; the moved grant sits only on the new helper type vsigd_t__hwinit, which no existing type can switch to, and is reviewed as that type's own grant",
+        "also_removes": [
+          "user_root_t: becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 12,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "It lets the vsigd_t process map the physical memory block 0xfed00000-0xfed00fff (device hardware registers) into its own address space and read or write it directly, even after dropping root.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could directly manipulate that hardware's registers, bypassing the operating system's normal protections, which could lead to hardware tampering, denial of service or a full system compromise.",
+            "why_it_appeared": "The 01-start test phase needed mem_phys for vsigd_t, and it is granted at 01-start/policy.txt:206.",
+            "fix": {
+              "kind": "separate_helper_type",
+              "summary": "Move the physical memory mapping into a new short-lived helper type so the long-running vsigd_t keeps no mem_phys grant.",
+              "code_change": "Have vsigd_t do the register access in a small helper process started only when needed, which maps 0xfed00000-0xfed00fff, does its work and exits; vsigd_t talks to it over normal IPC and never maps physical memory itself.",
+              "policy_edits": [
+                {
+                  "action": "move_to_new_type",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "mem_phys",
+                  "values": [
+                    "0xfed00000-0xfed00fff"
+                  ],
+                  "new_type": "vsigd_t__hwinit"
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change from vsigd_t and adds no new widening; the moved grant sits only on the new helper type vsigd_t__hwinit, which no existing type can switch to, and is reviewed as that type's own grant",
+            "also_removes": [
+              "user_root_t: becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 12,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_widened",
+        "type": "user_root_t",
+        "item": "gain_priv",
+        "detail": "gain_priv range widened (root only): +mem_phys; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+        "tier": "elevated",
+        "scope": "root",
+        "phases": [
+          "01-start"
+        ],
+        "source": "01-start/policy.txt:195",
+        "values": "mem_phys"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "user_root_t (the root user's type) may now gain the mem_phys privilege (direct access to physical memory) when it switches to another security type. It is only a declaration of what a switch may gain, but secpolcompile requires it for such a switch.",
+      "risk_if_compromised": "An attacker running as root could switch into a type that holds mem_phys and read or write physical memory, bypassing process isolation and possibly taking over the whole system.",
+      "why_it_appeared": "In the 01-start test phase, policy.txt line 195 added mem_phys to user_root_t's gain_priv list, because the switch to vsigd_t, which now holds mem_phys for 0xfed00000-0xfed00fff, needs it.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove mem_phys from user_root_t's gain_priv, which is only needed because root can switch to vsigd_t that holds mem_phys, and remove that switch path.",
+        "code_change": "Do not have the root launcher switch into vsigd_t with physical memory access; if the daemon needs that hardware range, map it in a short-lived helper type instead of the long-running daemon, and start vsigd_t without mem_phys.",
+        "policy_edits": [
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "user_root_t",
+            "name": "gain_priv",
+            "values": [
+              "mem_phys"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "mem_phys",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "user_root_t: becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t",
+          "vsigd_t: mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 10,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "user_root_t (the root user's type) may now gain the mem_phys privilege (direct access to physical memory) when it switches to another security type. It is only a declaration of what a switch may gain, but secpolcompile requires it for such a switch.",
+            "risk_if_compromised": "An attacker running as root could switch into a type that holds mem_phys and read or write physical memory, bypassing process isolation and possibly taking over the whole system.",
+            "why_it_appeared": "In the 01-start test phase, policy.txt line 195 added mem_phys to user_root_t's gain_priv list, because the switch to vsigd_t, which now holds mem_phys for 0xfed00000-0xfed00fff, needs it.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove mem_phys from user_root_t's gain_priv, which is only needed because root can switch to vsigd_t that holds mem_phys, and remove that switch path.",
+              "code_change": "Do not have the root launcher switch into vsigd_t with physical memory access; if the daemon needs that hardware range, map it in a short-lived helper type instead of the long-running daemon, and start vsigd_t without mem_phys.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "user_root_t",
+                  "name": "gain_priv",
+                  "values": [
+                    "mem_phys"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "mem_phys",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "user_root_t: becoming vsigd_t (via user_root_t -> vsigd_t) now also yields mem_phys:0xfed00000-0xfed00fff; also reachable from sshd_t",
+              "vsigd_t: mem_phys granted (root and non-root): +0xfed00000-0xfed00fff; map physical memory / device registers"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 10,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t",
+        "item": "gain_priv",
+        "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+        "tier": "elevated",
+        "scope": "root",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:204",
+        "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "vsigd_t is allowed to gain extra privileges (open network channels, map memory at fixed addresses with execute permission, raw network sockets, jailroot) when it switches into another security type.",
+      "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload type and gain raw network access and executable fixed memory mappings, which could be used to sniff or forge traffic and run injected code.",
+      "why_it_appeared": "In test phase 03-debug-node, policy.txt line 204 declares gain_priv for vsigd_t because the new switch to vsigd_t__run__upload would otherwise fail to compile.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the whole switch chain to the upload type (vsigd_t's gain_priv, its switch target, and the settypeid and derive_type on vsigd_t__run) so no gain_priv is needed.",
+        "code_change": "The daemon should not switch into a separate upload type; keep upload handling in its existing type, or run it as a separate process started by a short-lived helper.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "gain_priv",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "settypeid",
+            "values": [
+              "vsigd_t__run__upload"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload->vsigd_t__run__upload",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t: settypeid range widened (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t: can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+          "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+          "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 7,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t (root only) may gain the abilities channel_connect, map_fixed, network/jailroot, network/rawsocket and prot_exec by switching to another security type; secpolcompile requires this declaration for the switch to vsigd_t__run__upload.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload type and pick up raw network sockets, executable memory mappings and escape from a network jail, widening what they can do well beyond the daemon's normal job.",
+            "why_it_appeared": "In test phase 03-debug-node, policy.txt line 204 added this gain_priv entry because vsigd_t newly switches to vsigd_t__run__upload (settypeid) and secpolcompile demands the gain_priv declaration for that switch.",
+            "fix": {
+              "kind": "code_change",
+              "summary": "Stop vsigd_t from switching directly to vsigd_t__run__upload, so the gain_priv entry is no longer needed.",
+              "code_change": "Have the daemon stop calling the type switch (settypeid) to vsigd_t__run__upload for the debug-node upload work; perform that work without the switch, or handle it in a separate short-lived helper process that is started with its own type, so vsigd_t itself needs no gained privileges.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "rejected",
+            "label": "rejected: secpolcompile would refuse it: vsigd_t could switch to vsigd_t__run and gain settypeid, which its gain_priv no longer lists"
+          }
+        },
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t is allowed to gain extra privileges (open network channels, map memory at fixed addresses with execute permission, raw network sockets, jailroot) when it switches into another security type.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload type and gain raw network access and executable fixed memory mappings, which could be used to sniff or forge traffic and run injected code.",
+            "why_it_appeared": "In test phase 03-debug-node, policy.txt line 204 declares gain_priv for vsigd_t because the new switch to vsigd_t__run__upload would otherwise fail to compile.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the whole switch chain to the upload type (vsigd_t's gain_priv, its switch target, and the settypeid and derive_type on vsigd_t__run) so no gain_priv is needed.",
+              "code_change": "The daemon should not switch into a separate upload type; keep upload handling in its existing type, or run it as a separate process started by a short-lived helper.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload->vsigd_t__run__upload",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t: settypeid range widened (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t: can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+              "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+              "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 7,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_widened",
+        "type": "vsigd_t",
+        "item": "settypeid",
+        "detail": "settypeid range widened (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+        "tier": "elevated",
+        "scope": "nonroot",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:201",
+        "values": "vsigd_t__run__upload"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "vsigd_t may now switch itself into the security type vsigd_t__run__upload, a new type that carries its own extra permissions such as raw network sockets.",
+      "risk_if_compromised": "An attacker controlling vsigd_t could move into the upload type and use its unrestricted raw network sockets and its connections to io_sock_t, which vsigd_t itself does not have.",
+      "why_it_appeared": "The 03-debug-node test phase needed an upload step, and policy.txt line 201 added vsigd_t__run__upload to vsigd_t's list of types it may switch to.",
+      "fix": {
+        "kind": "code_change",
+        "summary": "Remove the whole switch chain into vsigd_t__run__upload (the grant on vsigd_t, the grant on vsigd_t__run and the derive_type) so no gain_priv entry is left depending on it.",
+        "code_change": "Do not switch into a separate upload type from the long-running daemon. Run the upload step as a separate helper process, started outside vsigd_t, or drop the upload step from the debug node.",
+        "policy_edits": [
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "vsigd_t",
+            "name": "settypeid",
+            "values": [
+              "vsigd_t__run__upload"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload->vsigd_t__run__upload",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t: can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+          "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+          "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 8,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t is now allowed to switch a process into the security type vsigd_t__run__upload, which carries its own set of abilities (including raw network sockets and connecting to socket services). This applies even after the process drops root.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload type and use raw sockets and channel connections to send crafted network traffic or reach services it could not otherwise touch.",
+            "why_it_appeared": "The 03-debug-node test phase needed vsigd_t to switch into vsigd_t__run__upload, which added the settypeid grant at policy.txt line 201.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the vsigd_t__run__upload value from vsigd_t's settypeid grant, since the debug node does not need to switch into the upload type.",
+              "code_change": "Make the debug-node code in vsigd stop switching into the upload type (no settypeid or derive_type call to vsigd_t__run__upload); keep upload work in a separate, short-lived helper process if it is really needed.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "rejected",
+            "label": "rejected: secpolcompile would refuse it: vsigd_t could switch to vsigd_t__run and gain settypeid, which its gain_priv no longer lists"
+          }
+        },
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t may now switch itself into the security type vsigd_t__run__upload, a new type that carries its own extra permissions such as raw network sockets.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could move into the upload type and use its unrestricted raw network sockets and its connections to io_sock_t, which vsigd_t itself does not have.",
+            "why_it_appeared": "The 03-debug-node test phase needed an upload step, and policy.txt line 201 added vsigd_t__run__upload to vsigd_t's list of types it may switch to.",
+            "fix": {
+              "kind": "code_change",
+              "summary": "Remove the whole switch chain into vsigd_t__run__upload (the grant on vsigd_t, the grant on vsigd_t__run and the derive_type) so no gain_priv entry is left depending on it.",
+              "code_change": "Do not switch into a separate upload type from the long-running daemon. Run the upload step as a separate helper process, started outside vsigd_t, or drop the upload step from the debug node.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload->vsigd_t__run__upload",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t: can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+              "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+              "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 8,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "attach_added",
+        "type": "vsigd_t",
+        "item": "/dev/vsig-debug",
+        "detail": "may attach a channel at /dev/vsig-debug",
+        "tier": "elevated",
+        "scope": "",
+        "phases": [
+          "01-start"
+        ],
+        "source": "01-start/policy.txt:201"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "The vsigd_t process may register the device path /dev/vsig-debug, so clients that open that path are served by vsigd_t.",
+      "risk_if_compromised": "An attacker controlling vsigd_t could answer requests on a debug device name, impersonating or exposing a debug interface to clients that trust that path.",
+      "why_it_appeared": "During the 01-start test phase the policy at 01-start/policy.txt:201 added an attach rule for /dev/vsig-debug to vsigd_t.",
+      "fix": {
+        "kind": "code_change",
+        "summary": "Stop vsigd_t from registering /dev/vsig-debug and remove the attach rule.",
+        "code_change": "Remove the code in vsigd that registers the /dev/vsig-debug path at startup (or build it only in debug builds), so the service only uses its normal device name.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "attach",
+            "type": "vsigd_t",
+            "name": "/dev/vsig-debug",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [],
+        "takes_from_baseline": [],
+        "blocking_after": 12,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "The vsigd_t process may register the device path /dev/vsig-debug, so clients that open that path are served by vsigd_t.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could answer requests on a debug device name, impersonating or exposing a debug interface to clients that trust that path.",
+            "why_it_appeared": "During the 01-start test phase the policy at 01-start/policy.txt:201 added an attach rule for /dev/vsig-debug to vsigd_t.",
+            "fix": {
+              "kind": "code_change",
+              "summary": "Stop vsigd_t from registering /dev/vsig-debug and remove the attach rule.",
+              "code_change": "Remove the code in vsigd that registers the /dev/vsig-debug path at startup (or build it only in debug builds), so the service only uses its normal device name.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "attach",
+                  "type": "vsigd_t",
+                  "name": "/dev/vsig-debug",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [],
+            "takes_from_baseline": [],
+            "blocking_after": 12,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "reach_gained",
+        "type": "vsigd_t",
+        "item": "vsigd_t__run__upload",
+        "detail": "can now become vsigd_t__run__upload via vsigd_t -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, network/rawsocket; also reachable from sshd_t, user_root_t",
+        "tier": "elevated",
+        "scope": "",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:224"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "It lets vsigd_t switch its security type to vsigd_t__run__upload, a type that can connect to sockets (io_sock_t) and open raw network sockets without restriction.",
+      "risk_if_compromised": "An attacker controlling vsigd_t could become the upload type and send or sniff arbitrary raw network traffic, which is a path to exfiltrating data or attacking the network.",
+      "why_it_appeared": "The 03-debug-node phase policy at policy.txt:224 adds the switch vsigd_t -> vsigd_t__run__upload (the upload derive_type), which did not exist before.",
+      "fix": null,
+      "verification": {
+        "status": "rejected",
+        "label": "rejected: secpolcompile would refuse it: vsigd_t could switch to vsigd_t__run and gain settypeid, which its gain_priv no longer lists"
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t can now switch itself into a helper identity, vsigd_t__run__upload, which can connect to io_sock_t channels and open raw network sockets (craft arbitrary network packets).",
+            "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload identity and use raw sockets to sniff or forge network traffic and reach network services, and it is also reachable from sshd_t and user_root_t.",
+            "why_it_appeared": "The 03-debug-node phase added the vsigd_t -> vsigd_t__run__upload switch at policy.txt line 224, which the baseline policy did not have.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the switch from vsigd_t to vsigd_t__run__upload, along with the gain_priv entries that only that switch needed.",
+              "code_change": "Make the debug-node code do uploads without switching types (for example, in-process over its existing connections) or have a separate short-lived upload program started outside vsigd_t, rather than calling settypeid into vsigd_t__run__upload.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t",
+                  "name": "upload",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "rejected",
+            "label": "rejected: the edit does not apply: edit 1: type vsigd_t has no derive_type upload"
+          }
+        },
+        {
+          "answer": {
+            "what_it_allows": "vsigd_t can switch itself into a new security type, vsigd_t__run__upload, which holds an unrestricted raw network socket permission and the right to connect to socket-based channels (io_sock_t).",
+            "risk_if_compromised": "An attacker controlling vsigd_t could switch into the upload type and then send or sniff arbitrary raw network traffic, or connect to other services' socket channels, which vsigd_t could not do before.",
+            "why_it_appeared": "The 03-debug-node phase policy (policy.txt:224) lets vsigd_t switch to vsigd_t__run__upload, and gives vsigd_t the matching gain_priv list (the privileged abilities it may pick up in a switch).",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove vsigd_t's permission to switch to vsigd_t__run__upload, along with the gain_priv list that only exists to allow that switch.",
+              "code_change": "The debug-node phase of vsigd should not switch itself into the upload type. If uploads are needed, a separate helper process should perform them instead of vsigd.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "rejected",
+            "label": "rejected: secpolcompile would refuse it: vsigd_t could switch to vsigd_t__run and gain settypeid, which its gain_priv no longer lists"
+          }
+        },
+        {
+          "answer": {
+            "what_it_allows": "It lets vsigd_t switch its security type to vsigd_t__run__upload, a type that can connect to sockets (io_sock_t) and open raw network sockets without restriction.",
+            "risk_if_compromised": "An attacker controlling vsigd_t could become the upload type and send or sniff arbitrary raw network traffic, which is a path to exfiltrating data or attacking the network.",
+            "why_it_appeared": "The 03-debug-node phase policy at policy.txt:224 adds the switch vsigd_t -> vsigd_t__run__upload (the upload derive_type), which did not exist before.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove only the switch to the upload type from vsigd_t and keep its gain_priv entry, because vsigd_t still switches to vsigd_t__run, which needs gain_priv to cover settypeid.",
+              "code_change": "",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "rejected",
+            "label": "rejected: secpolcompile would refuse it: vsigd_t could switch to vsigd_t__run and gain settypeid, which its gain_priv no longer lists"
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t__run",
+        "item": "gain_priv",
+        "detail": "gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+        "tier": "elevated",
+        "scope": "root",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:215",
+        "values": "channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "It lets the vsigd_t__run process (root only) declare that it may gain extra privileges (raw network sockets, fixed memory mapping, executable memory, jail-root network access, channel connections) when it switches to another security type.",
+      "risk_if_compromised": "An attacker controlling this process could switch into the upload type and pick up those powerful abilities, such as sending raw network packets or mapping executable memory, to escalate and attack the network.",
+      "why_it_appeared": "The 03-debug-node phase added an upload switch (derive_type to vsigd_t__run__upload) from vsigd_t__run, and secpolcompile requires this gain_priv declaration, at policy.txt line 215.",
+      "fix": {
+        "kind": "code_change",
+        "summary": "Stop switching to the upload type from vsigd_t__run, then remove the switch and the gain_priv entry that only exists for it.",
+        "code_change": "Do not call settypeid or use the upload derive_type from the vsigd_t__run process in the debug-node path; do the upload work without switching to a more privileged type.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload->vsigd_t__run__upload",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "gain_priv",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+          "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 9,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "It lets the vsigd_t__run process (root only) declare that it may gain extra privileges (raw network sockets, fixed memory mapping, executable memory, jail-root network access, channel connections) when it switches to another security type.",
+            "risk_if_compromised": "An attacker controlling this process could switch into the upload type and pick up those powerful abilities, such as sending raw network packets or mapping executable memory, to escalate and attack the network.",
+            "why_it_appeared": "The 03-debug-node phase added an upload switch (derive_type to vsigd_t__run__upload) from vsigd_t__run, and secpolcompile requires this gain_priv declaration, at policy.txt line 215.",
+            "fix": {
+              "kind": "code_change",
+              "summary": "Stop switching to the upload type from vsigd_t__run, then remove the switch and the gain_priv entry that only exists for it.",
+              "code_change": "Do not call settypeid or use the upload derive_type from the vsigd_t__run process in the debug-node path; do the upload work without switching to a more privileged type.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload->vsigd_t__run__upload",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+              "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 9,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t__run",
+        "item": "settypeid",
+        "detail": "settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+        "tier": "elevated",
+        "scope": "nonroot",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:212",
+        "values": "vsigd_t__run__upload"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "The vsigd_t__run type may switch a process into the vsigd_t__run__upload type, which is a different security identity with its own abilities (it can open raw network sockets and connect to socket servers).",
+      "risk_if_compromised": "An attacker controlling a vsigd_t__run process could switch into the upload type and use raw sockets to sniff or forge network traffic, which the run type itself could not do.",
+      "why_it_appeared": "It first showed up in test phase 03-debug-node, at line 212 of that phase's policy.txt, where the run type was given permission to switch to the upload type.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the settypeid grant for vsigd_t__run__upload from vsigd_t__run, along with the derive_type that uses it and the gain_priv entry that only exists for that switch.",
+        "code_change": "Do not switch to the upload type from the run process; do the upload work in a separate process started by a different, already-approved path, or skip the upload step in the debug-node flow.",
+        "policy_edits": [
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [
+              "vsigd_t__run__upload"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload->vsigd_t__run__upload",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "gain_priv",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+          "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+          "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 9,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "The vsigd_t__run type may switch a process into the vsigd_t__run__upload type, which is a different security identity with its own abilities (it can open raw network sockets and connect to socket servers).",
+            "risk_if_compromised": "An attacker controlling a vsigd_t__run process could switch into the upload type and use raw sockets to sniff or forge network traffic, which the run type itself could not do.",
+            "why_it_appeared": "It first showed up in test phase 03-debug-node, at line 212 of that phase's policy.txt, where the run type was given permission to switch to the upload type.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the settypeid grant for vsigd_t__run__upload from vsigd_t__run, along with the derive_type that uses it and the gain_priv entry that only exists for that switch.",
+              "code_change": "Do not switch to the upload type from the run process; do the upload work in a separate process started by a different, already-approved path, or skip the upload step in the debug-node flow.",
+              "policy_edits": [
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload->vsigd_t__run__upload",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+              "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload",
+              "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 9,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "derive_added",
+        "type": "vsigd_t__run",
+        "item": "upload->vsigd_t__run__upload",
+        "detail": "derive_type: 'upload' now transitions to vsigd_t__run__upload",
+        "tier": "elevated",
+        "scope": "",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:217"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "It lets the vsigd_t__run process switch into a new security type, vsigd_t__run__upload, when it performs the 'upload' action. That new type can connect to io_sock_t and open raw network sockets without restriction.",
+      "risk_if_compromised": "An attacker controlling vsigd_t__run could switch into the upload type and use raw sockets to forge or sniff network traffic and reach network services. The switch also requires gain_priv (a list of abilities gained on switching) entries such as prot_exec and map_fixed, which widen what the process can do.",
+      "why_it_appeared": "The 03-debug-node test phase added the derive_type 'upload' to vsigd_t__run__upload at policy.txt:217.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the 'upload' switch from vsigd_t__run, along with the settypeid and gain_priv entries that exist only to support it.",
+        "code_change": "Do not switch types for uploads in the debug-node path; run the upload step in an already-existing, separately started helper process instead of switching from vsigd_t__run.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [
+              "vsigd_t__run__upload"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "gain_priv",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+          "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 9,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "It lets the vsigd_t__run process switch into a new security type, vsigd_t__run__upload, when it performs the 'upload' action. That new type can connect to io_sock_t and open raw network sockets without restriction.",
+            "risk_if_compromised": "An attacker controlling vsigd_t__run could switch into the upload type and use raw sockets to forge or sniff network traffic and reach network services. The switch also requires gain_priv (a list of abilities gained on switching) entries such as prot_exec and map_fixed, which widen what the process can do.",
+            "why_it_appeared": "The 03-debug-node test phase added the derive_type 'upload' to vsigd_t__run__upload at policy.txt:217.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the 'upload' switch from vsigd_t__run, along with the settypeid and gain_priv entries that exist only to support it.",
+              "code_change": "Do not switch types for uploads in the debug-node path; run the upload step in an already-existing, separately started helper process instead of switching from vsigd_t__run.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+              "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t__run: can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 9,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "reach_gained",
+        "type": "vsigd_t__run",
+        "item": "vsigd_t__run__upload",
+        "detail": "can now become vsigd_t__run__upload via vsigd_t__run -> vsigd_t__run__upload, gaining channel_connect:io_sock_t, map_fixed, network/rawsocket, prot_exec",
+        "tier": "elevated",
+        "scope": "",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:224"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "The long-running process type vsigd_t__run can now switch itself into vsigd_t__run__upload, a type that may connect to io_sock_t channels, use raw network sockets, map memory at fixed addresses and make memory executable.",
+      "risk_if_compromised": "An attacker controlling vsigd_t__run could switch into the upload type and send forged raw network packets, connect to socket servers, and run injected code from executable memory.",
+      "why_it_appeared": "The 03-debug-node test phase introduced an upload switch (derive_type) from vsigd_t__run to vsigd_t__run__upload, seen at 03-debug-node/policy.txt:224.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the upload switch from vsigd_t__run, and the gain_priv and settypeid grants that exist only for it, so the long-running process can no longer become the upload type.",
+        "code_change": "Do not switch to the upload type inside the long-running vsigd_t__run process; if upload is needed, start it as a separate short-lived process from a launcher outside this type.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "derive_type",
+            "type": "vsigd_t__run",
+            "name": "upload->vsigd_t__run__upload",
+            "values": [],
+            "new_type": ""
+          },
+          {
+            "action": "remove_values",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "settypeid",
+            "values": [
+              "vsigd_t__run__upload"
+            ],
+            "new_type": ""
+          },
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run",
+            "name": "gain_priv",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [
+          "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+          "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+          "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload"
+        ],
+        "takes_from_baseline": [],
+        "blocking_after": 9,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "The long-running process type vsigd_t__run can now switch itself into vsigd_t__run__upload, a type that may connect to io_sock_t channels, use raw network sockets, map memory at fixed addresses and make memory executable.",
+            "risk_if_compromised": "An attacker controlling vsigd_t__run could switch into the upload type and send forged raw network packets, connect to socket servers, and run injected code from executable memory.",
+            "why_it_appeared": "The 03-debug-node test phase introduced an upload switch (derive_type) from vsigd_t__run to vsigd_t__run__upload, seen at 03-debug-node/policy.txt:224.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the upload switch from vsigd_t__run, and the gain_priv and settypeid grants that exist only for it, so the long-running process can no longer become the upload type.",
+              "code_change": "Do not switch to the upload type inside the long-running vsigd_t__run process; if upload is needed, start it as a separate short-lived process from a launcher outside this type.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "derive_type",
+                  "type": "vsigd_t__run",
+                  "name": "upload->vsigd_t__run__upload",
+                  "values": [],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_values",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "settypeid",
+                  "values": [
+                    "vsigd_t__run__upload"
+                  ],
+                  "new_type": ""
+                },
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run",
+                  "name": "gain_priv",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [
+              "vsigd_t__run: gain_priv granted (root only): +channel_connect,map_fixed,network/jailroot,network/rawsocket,prot_exec; may gain these privileges by switching to another type (secpolcompile demands this declaration)",
+              "vsigd_t__run: settypeid granted (root and non-root): +vsigd_t__run__upload; spawn or transition to another security type",
+              "vsigd_t__run: derive_type: 'upload' now transitions to vsigd_t__run__upload"
+            ],
+            "takes_from_baseline": [],
+            "blocking_after": 9,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t__run__upload",
+        "item": "channel_connect",
+        "detail": "channel_connect granted (root and non-root): +io_sock_t; connect to channels of other processes whose type is not 0 (message passing to servers)",
+        "tier": "elevated",
+        "scope": "nonroot",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:224",
+        "values": "io_sock_t"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "Lets the upload helper process (vsigd_t__run__upload) open connections to server processes of type io_sock_t, which is the network/socket stack, and send them requests.",
+      "risk_if_compromised": "An attacker controlling this process could talk directly to the socket server and, together with its raw-socket grant, send or sniff arbitrary network traffic.",
+      "why_it_appeared": "Phase 03-debug-node needed this grant, and it was first seen at 03-debug-node/policy.txt:224 in the new upload type.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the channel_connect grant from vsigd_t__run__upload so the upload helper no longer reaches io_sock_t.",
+        "code_change": "Make the upload step in the debug-node phase avoid opening connections to the socket server itself. For example, hand it an already-open descriptor from a process that already holds the right, or do the network work in a separate short-lived helper.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run__upload",
+            "name": "channel_connect",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [],
+        "takes_from_baseline": [],
+        "blocking_after": 12,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "Lets the upload helper process (vsigd_t__run__upload) open connections to server processes of type io_sock_t, which is the network/socket stack, and send them requests.",
+            "risk_if_compromised": "An attacker controlling this process could talk directly to the socket server and, together with its raw-socket grant, send or sniff arbitrary network traffic.",
+            "why_it_appeared": "Phase 03-debug-node needed this grant, and it was first seen at 03-debug-node/policy.txt:224 in the new upload type.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the channel_connect grant from vsigd_t__run__upload so the upload helper no longer reaches io_sock_t.",
+              "code_change": "Make the upload step in the debug-node phase avoid opening connections to the socket server itself. For example, hand it an already-open descriptor from a process that already holds the right, or do the network work in a separate short-lived helper.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run__upload",
+                  "name": "channel_connect",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [],
+            "takes_from_baseline": [],
+            "blocking_after": 12,
+            "secpolcompile": true
+          }
+        }
+      ]
+    },
+    {
+      "change": {
+        "kind": "ability_added",
+        "type": "vsigd_t__run__upload",
+        "item": "network/rawsocket",
+        "detail": "network/rawsocket granted (root and non-root); open raw IP sockets",
+        "tier": "elevated",
+        "scope": "nonroot",
+        "phases": [
+          "03-debug-node"
+        ],
+        "source": "03-debug-node/policy.txt:225",
+        "values": "(no subrange: unrestricted)"
+      },
+      "written_by": "anthropic",
+      "what_it_allows": "Lets the process called vsigd_t__run__upload open raw IP sockets, meaning it can build and send network packets by hand instead of using normal connections. It is granted unrestricted, to root and non-root.",
+      "risk_if_compromised": "An attacker controlling it could forge or sniff network packets, scan the network or spoof traffic, bypassing the normal protocol rules.",
+      "why_it_appeared": "The 03-debug-node phase needed it at 03-debug-node/policy.txt:225, where the upload step runs as the new type vsigd_t__run__upload.",
+      "fix": {
+        "kind": "drop_grant",
+        "summary": "Remove the raw-socket grant from the upload type, so the upload step uses ordinary sockets and does not need raw IP access.",
+        "code_change": "Change the upload code in the debug-node phase to use normal TCP/UDP sockets (or the existing io_sock_t channel) instead of opening a raw IP socket; if raw packets are truly needed, do that in a short-lived separate helper.",
+        "policy_edits": [
+          {
+            "action": "remove_rule",
+            "rule": "ability",
+            "type": "vsigd_t__run__upload",
+            "name": "network/rawsocket",
+            "values": [],
+            "new_type": ""
+          }
+        ]
+      },
+      "verification": {
+        "status": "verified",
+        "label": "verified: removes this blocking change and adds no new widening",
+        "also_removes": [],
+        "takes_from_baseline": [],
+        "blocking_after": 12,
+        "secpolcompile": true
+      },
+      "attempts": [
+        {
+          "answer": {
+            "what_it_allows": "Lets the process called vsigd_t__run__upload open raw IP sockets, meaning it can build and send network packets by hand instead of using normal connections. It is granted unrestricted, to root and non-root.",
+            "risk_if_compromised": "An attacker controlling it could forge or sniff network packets, scan the network or spoof traffic, bypassing the normal protocol rules.",
+            "why_it_appeared": "The 03-debug-node phase needed it at 03-debug-node/policy.txt:225, where the upload step runs as the new type vsigd_t__run__upload.",
+            "fix": {
+              "kind": "drop_grant",
+              "summary": "Remove the raw-socket grant from the upload type, so the upload step uses ordinary sockets and does not need raw IP access.",
+              "code_change": "Change the upload code in the debug-node phase to use normal TCP/UDP sockets (or the existing io_sock_t channel) instead of opening a raw IP socket; if raw packets are truly needed, do that in a short-lived separate helper.",
+              "policy_edits": [
+                {
+                  "action": "remove_rule",
+                  "rule": "ability",
+                  "type": "vsigd_t__run__upload",
+                  "name": "network/rawsocket",
+                  "values": [],
+                  "new_type": ""
+                }
+              ]
+            }
+          },
+          "verification": {
+            "status": "verified",
+            "label": "verified: removes this blocking change and adds no new widening",
+            "also_removes": [],
+            "takes_from_baseline": [],
+            "blocking_after": 12,
+            "secpolcompile": true
+          }
+        }
+      ]
+    }
+  ]
+}

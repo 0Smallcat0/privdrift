@@ -61,7 +61,7 @@ def _distinct(calls: list) -> int:
 def to_markdown(changes: list[Change], blocking: list[Change], base_name: str, new_name: str,
                 fail_on: str, phases: list[str] | None = None, denied: list | None = None,
                 denials_block: bool = False, other_failures: list | None = None,
-                accept_cmd: str = "") -> str:
+                accept_cmd: str = "", explain_md: str = "") -> str:
     denied = denied or []
     other_failures = other_failures or []
     widen = [c for c in changes if c.widening and c.kind != "type_added"]
@@ -96,6 +96,8 @@ def to_markdown(changes: list[Change], blocking: list[Change], base_name: str, n
     lines.append("")
     if blocking:
         lines += ["### Blocking changes", ""] + _change_table(blocking, base_name, new_name, phases) + [""]
+        if explain_md:
+            lines += [explain_md]
     if denied:
         lines += ["### Refused by the policy during the run", "",
                   "secpolgenerate suggested a rule for each of these, so the baseline policy is what refused them.",
@@ -134,7 +136,9 @@ def to_markdown(changes: list[Change], blocking: list[Change], base_name: str, n
 
 def to_json(changes: list[Change], blocking: list[Change], base_name: str, new_name: str,
             fail_on: str, denied: list | None = None, denials_block: bool = False,
-            other_failures: list | None = None) -> str:
+            other_failures: list | None = None, explanations: dict | None = None) -> str:
+    extra = ({"explanation_meta": explanations["meta"], "explanations": explanations["explanations"]}
+             if explanations is not None else {})
     return json.dumps({
         "baseline": base_name, "observed": new_name, "fail_on": fail_on,
         "verdict": "fail" if blocking or (denied and denials_block) else "pass",
@@ -142,6 +146,7 @@ def to_json(changes: list[Change], blocking: list[Change], base_name: str, new_n
         "changes": [c.as_dict() for c in changes],
         "denied": [dict(phase=ph, **d.as_dict()) for ph, d in (denied or [])],
         "other_failures": [dict(phase=ph, **d.as_dict()) for ph, d in (other_failures or [])],
+        **extra,
     }, indent=2) + "\n"
 
 
