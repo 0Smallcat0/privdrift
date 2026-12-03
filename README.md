@@ -362,6 +362,8 @@ The tests run against policies and snapshots captured from QNX 8.0 in QEMU
 
 ## Layout
 
+Architecture, data flow, exit codes, CI and known limitations: [docs/architecture.md](docs/architecture.md).
+
 ```
 privdrift/        the tool (policy parser, effective-permission model, diff, report, capture,
                   explain: model-written explanations with privdrift-verified fixes)
