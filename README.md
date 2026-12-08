@@ -21,6 +21,8 @@ without noticing. privdrift turns that into a merge check:
 3. **accept**: after review, write the new baseline. privdrift runs
    `secpolcompile` on it, so what you commit is what QNX will load.
 
+Step-by-step tutorial: [confine a QNX 8.0 resource manager with a security policy](docs/codelab-secpol.md).
+
 ## Try it in one minute, without QNX
 
 The repository keeps the snapshots privdrift captured from QNX 8.0 in QEMU
